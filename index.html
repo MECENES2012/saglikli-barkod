@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e9f6e">
+<title>Sağlıklı Barkod — Besin Değeri Analizi ve Karar Destek Sistemi</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M3 5v14M6.5 5v14M10 5v10M13.5 5v14M17 5v10M20.5 5v14"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Sağlıklı Barkod</h1>
+      <p>Barkod tabanlı besin değeri analizi ve karar destek sistemi</p>
+    </div>
+  </div>
+  <span class="grant-badge">TÜBİTAK 2204-A • Yazılım Alanı</span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Bölümler">
+  <button class="tab active" role="tab" aria-selected="true" data-tab="scan">Tara</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="products">Ürünler</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="findings">Bulgular</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="algo">Algoritma</button>
+</nav>
+
+<main>
+
+  <!-- ==================== TARA ==================== -->
+  <section class="panel active" id="tab-scan" role="tabpanel">
+    <div class="scanner off" id="scanner">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="scan-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="scan-line" aria-hidden="true"></div>
+      <div class="scan-status" id="scanStatus">Kamera kapalı — “Kamerayı Başlat” ile barkod okutun</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="btnCamera">Kamerayı Başlat</button>
+      <button class="btn ghost hidden" id="btnTorch">Fener</button>
+      <button class="btn ghost hidden" id="btnStop">Durdur</button>
+    </div>
+
+    <div class="manual card">
+      <label for="barcodeInput">Barkodu elle girin</label>
+      <div class="manual-row">
+        <input id="barcodeInput" type="text" inputmode="numeric" autocomplete="off"
+               maxlength="13" placeholder="Örn. 8690504100010">
+        <button class="btn primary" id="btnAnalyze">Analiz Et</button>
+      </div>
+      <div class="samples" id="samples">
+        <span class="samples-label">Örnek barkodlar:</span>
+      </div>
+      <p class="hint" id="scanHint"></p>
+      <div class="diag" id="diag"></div>
+    </div>
+
+    <div class="loading card hidden" id="loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loadingText">Ürün verisi getiriliyor…</p>
+    </div>
+
+    <div class="alert hidden" id="alertBox" role="alert"></div>
+
+    <div id="result"></div>
+  </section>
+
+  <!-- ==================== ÜRÜNLER ==================== -->
+  <section class="panel" id="tab-products" role="tabpanel">
+    <div class="card tools">
+      <input id="searchInput" type="search" placeholder="Ürün veya marka ara…" autocomplete="off">
+      <div class="chips" id="categoryChips"></div>
+    </div>
+    <div class="list" id="productList"></div>
+    <p class="empty hidden" id="listEmpty">Arama sonucu bulunamadı.</p>
+  </section>
+
+  <!-- ==================== BULGULAR ==================== -->
+  <section class="panel" id="tab-findings" role="tabpanel">
+    <div class="card">
+      <h2 class="section-title">Tablo 2 — Saha testi sonuçları <span class="tag">Makale</span></h2>
+      <p class="section-sub">5 kategoride toplam 50 paketli ürün üzerinde yapılan testlerden
+        elde edilen değerler (Araştırma Makalesi, Tablo 2).</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Gıda Kategorisi</th><th>n</th><th>Okuma (%)</th><th>Süre</th><th>Ort. Skor</th></tr>
+          </thead>
+          <tbody id="paperTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Yerel demo veri tabanı <span class="tag alt">Uygulama</span></h2>
+      <p class="section-sub">Uygulamanın kendi algoritmasıyla bu 50 ürüne atadığı skorların
+        kategori ortalamaları.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Gıda Kategorisi</th><th>Ürün (n)</th><th>Ort. Sağlık Skoru</th></tr>
+          </thead>
+          <tbody id="localTable"></tbody>
+        </table>
+      </div>
+      <div class="bars" id="avgBars"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Öne çıkan bulgular</h2>
+      <ul class="findings">
+        <li><strong>Barkod okuma doğruluğu %98</strong> — 50 ürünün 49’unda barkod ilk
+          denemede okundu; tek gecikme metal içecek kutusundaki ışık parlamasından kaynaklandı.</li>
+        <li><strong>Ortalama analiz ve öneri süresi 1,4 saniye</strong> — veri çekme, puanlama
+          ve öneri listeleme tek işlemde tamamlandı.</li>
+        <li><strong>26 düşük puanlı ürünün tamamı</strong> için aynı gıda grubunda ortalama
+          <strong>%35 daha yüksek</strong> sağlık puanına sahip alternatifler önerildi.</li>
+        <li>Karar destek tutarlılığı: atıştırmalıklar ortalama 28,4 puan alırken süt ürünleri
+          74,5 puan aldı.</li>
+        <li>Sınırlılık: küresel açık veri tabanında kaydı olmayan yerel butik ürünler
+          tanınamıyor — öneri olarak OCR modülü eklenmesi sunuluyor.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== ALGORİTMA ==================== -->
+  <section class="panel" id="tab-algo" role="tabpanel">
+    <div class="card">
+      <h2 class="section-title">Sağlık Skoru formülü</h2>
+      <div class="formula" id="formulaBox"></div>
+      <p class="section-sub">Skor 0 ile 100 arasındadır. Olumsuz bileşenler (şeker, doymuş yağ,
+        tuz, yüksek enerji) toplam puandan düşülür; olumlu bileşenler (diyet lifi, protein)
+        skora eklenir. Eşikler Dünya Sağlık Örgütü (WHO/DSÖ) beslenme referanslarına göre
+        belirlenmiştir.</p>
+      <div class="table-wrap">
+        <table class="data-table" id="weightTable">
+          <thead><tr><th>Bileşen</th><th>Yön</th><th>Katsayı (w)</th><th>100 g/ml’de eşik</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Skor bantları</h2>
+      <div class="bands" id="bandsBox"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Günlük referans değerler (DSÖ)</h2>
+      <p class="section-sub">100 g/ml’deki besin değeri, bu günlük referansın yüzdesi olarak
+        gösterilir (örneğin 100 g’da 25 g tuz = günlük tuzun %500’ü).</p>
+      <div class="refs" id="refsBox"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Sistem mimarisi</h2>
+      <ol class="arch">
+        <li><strong>Veri erişim katmanı:</strong> Kameradan okunan EAN-13 barkodu ile
+          Open Food Facts API’den JSON besin verisi çekilir; kayıt bulunamazsa yerel bulut
+          (yerel) veri tabanına düşülür.</li>
+        <li><strong>Karar destek algoritması:</strong> 100 g/ml bazındaki değerler DSÖ
+          eşiklerine göre normalize edilip 0–100 sağlık skoruna dönüştürülür.</li>
+        <li><strong>Öneri mekanizması:</strong> Taranan ürünün kategorisi veri tabanında
+          sorgulanır; aynı alt kategorideki ve daha yüksek skorlu ilk 3 ürün, yüksekten
+          düşüğe sıralanarak önerilir.</li>
+        <li><strong>Mobil kullanıcı arayüzü:</strong> Gerçek zamanlı barkod okuma,
+          skor göstergesi, besin tablosu ve alternatif önerileri.</li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  <p><strong>Barkod Tabanlı Besin Değeri Analizi ve Karar Destek Algoritması ile En Sağlıklı
+    Ürünü Öneren Mobil Yazılım Geliştirilmesi</strong></p>
+  <p>Muhammed Enes CAN (Proje Öğrencisi) • Emre ALACAKAPI (Danışman Öğretmen) — Erzurum, 2026</p>
+  <p class="disclaimer">Bu uygulama bilgilendirme amaçlıdır; tıbbi tavsiye yerine geçmez.</p>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/summary.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

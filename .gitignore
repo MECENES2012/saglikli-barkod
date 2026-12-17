@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Yerel HTTPS sertifikaları (özel anahtar asla depoya girmez)
+certs/
+
+# Editör / sistem
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,819 @@
+/* ============================================================
+   app.js — Sağlıklı Barkod arayüz ve karar destek mantığı
+   TÜBİTAK 2204-A • Yazılım Alanı
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var CFG = window.SCORE_CONFIG;
+  var LOCAL = window.LOCAL_PRODUCTS || [];
+  var S = window.Scorer;
+  var CIRC = 2 * Math.PI * 52;   // skor halkasının çevresi (r=52)
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- Genel yardımcılar ---------------- */
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /** 12.5 -> "12,5" */
+  function fmt(x, d) {
+    var v = Number(x);
+    if (!isFinite(v)) return "—";
+    return v.toFixed(d == null ? 1 : d).replace(".", ",");
+  }
+
+  function catLabel(key) {
+    if (key && CFG.categories && CFG.categories[key]) return CFG.categories[key];
+    return "Diğer kategori";
+  }
+
+  function showAlert(msg, kind) {
+    var box = $("alertBox");
+    box.className = "alert" + (kind === "info" ? " info" : "");
+    box.innerHTML = msg;
+  }
+  function hideAlert() { $("alertBox").className = "alert hidden"; }
+
+  function setLoading(on, text) {
+    var box = $("loading");
+    if (text) $("loadingText").textContent = text;
+    box.className = on ? "loading card" : "loading card hidden";
+  }
+
+  /* ---------------- Sekmeler ---------------- */
+
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (btn) {
+    btn.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".panel"), function (p) {
+        p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  /* ---------------- Veri kaynakları ---------------- */
+
+  var OFF_FIELDS = [
+    "code", "product_name", "product_name_tr", "brands", "quantity",
+    "categories", "categories_tags", "image_small_url", "nutriscore_grade",
+    "nutriments"
+  ].join(",");
+
+  function fetchOFF(barcode) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) timer = setTimeout(function () { ctrl.abort(); }, 5000);
+    var url = "https://world.openfoodfacts.org/api/v2/product/" +
+      encodeURIComponent(barcode) + ".json?fields=" + OFF_FIELDS;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        return (data && data.status === 1 && data.product) ? data.product : null;
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        return null;   // çevrimdışı / zaman aşımı -> yerel veri tabanı
+      });
+  }
+
+  function localFind(barcode) {
+    for (var i = 0; i < LOCAL.length; i++) {
+      if (LOCAL[i].barcode === barcode) return LOCAL[i];
+    }
+    return null;
+  }
+
+  /* --- Open Food Facts verisini yerel modele çevirme --- */
+
+  function nz(v) {
+    var x = parseFloat(v);
+    return isFinite(x) ? x : null;
+  }
+
+  var CATEGORY_KEYWORDS = {
+    sut: ["süt", "sut", "süt ürün", "yoğurt", "yogurt", "peynir", "ayran", "kefir",
+          "labne", "kaymak", "tereyağ", "milk", "yogurt", "cheese", "dairy", "butter"],
+    sos: ["sos", "ketçap", "ketcap", "ketchup", "mayonez", "mayonnaise", "hardal",
+          "mustard", "konserve", "konserv", "zeytin", "olive", "ton balığ", "ton balig",
+          "tuna", "salça", "salca", "soya sosu", "barbekü", "bbq", "sauce", "paste"],
+    icecek: ["içecek", "icecek", "kola", "cola", "gazoz", "limonata", "meyve suyu",
+             "meyveli", "soda", "enerji içeceği", "energy drink", "nectar", "juice",
+             "beverage", "drink", "çay", "tea", "soda"],
+    atistirmalik: ["atıştırmalık", "atistirmalik", "cips", "chips", "çikolata",
+                   "cikolata", "chocolate", "bisküvi", "biskuvi", "gofret", "jelibon",
+                   "jelly", "badem", "fındık", "kuruyemiş", "snack", "cookie", "kek",
+                   "cake", "popcorn", "cracker", "kraker", "wafer", "caramel"],
+    tahil: ["ekmek", "gevrek", "müsli", "muesli", "yulaf", "makarna", "pasta",
+            "tahıl", "tahil", "un", "cereal", "bread", "oat", "granola", "biscuit",
+            "noodle", "kraker"]
+  };
+
+  var CAT_ORDER = ["sut", "sos", "icecek", "atistirmalik", "tahil"];
+
+  /** Anahtar kelimeler kelime sınırıyla aranır:
+   *  - "chocolate" içindeki "cola" gibi yanlış alt dizin eşleşmeleri önlenir,
+   *  - "colas", "crisps" gibi çoğul hâller (tek "s" eki) hâlâ eşleşir,
+   *  - "sos" kelimesi "sosisli", "soslu" gibi ifadelere karışmaz. */
+  var LEAD = "(^|[^a-zçğıöşü])";
+  var TAIL = "(?=($|[^a-zçğıöşü]|s($|[^a-zçğıöşü])))";
+
+  function hasKeyword(text, kw) {
+    if (kw === "sos") return new RegExp(LEAD + "sos(?!l|i)").test(text);
+    if (kw.length <= 5) {
+      var safe = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(LEAD + safe + TAIL).test(text);
+    }
+    return text.indexOf(kw) !== -1;
+  }
+
+  function detectCategory(text) {
+    var t = String(text || "").toLowerCase();
+    var best = null, bestCount = 0;
+    CAT_ORDER.forEach(function (cat) {
+      var count = 0;
+      CATEGORY_KEYWORDS[cat].forEach(function (kw) {
+        if (hasKeyword(t, kw)) count++;
+      });
+      if (count > bestCount) { best = cat; bestCount = count; }
+    });
+    return best;   // eşleşme yoksa null
+  }
+
+  function fromOFF(p, barcode) {
+    var n = p.nutriments || {};
+    var kcal = nz(n["energy-kcal_100g"]);
+    if (kcal == null) {
+      var kj = nz(n["energy_100g"]);
+      if (kj != null) kcal = kj / 4.184;
+    }
+    var salt = nz(n["salt_100g"]);
+    if (salt == null) {
+      var sod = nz(n["sodium_100g"]);
+      if (sod != null) salt = sod * 2.5;   // sodyum -> tuz
+    }
+    var catText = [p.categories, (p.categories_tags || []).join(" "),
+                   p.product_name_tr, p.product_name].join(" ");
+    var cat = detectCategory(catText) || detectCategory(p.product_name || "");
+
+    return {
+      barcode: barcode,
+      name: p.product_name_tr || p.product_name || ("Ürün " + barcode),
+      brand: (p.brands || "").split(",")[0].trim() || "Bilinmiyor",
+      category: cat,
+      quantity: p.quantity || "",
+      image: p.image_small_url || "",
+      nutriGrade: (p.nutriscore_grade || "").toUpperCase(),
+      per100: {
+        energy: kcal == null ? null : Math.round(kcal),
+        fat: nz(n["fat_100g"]),
+        satFat: nz(n["saturated-fat_100g"]),
+        sugar: nz(n["sugars_100g"]),
+        salt: salt,
+        fiber: nz(n["fiber_100g"]),
+        protein: nz(n["proteins_100g"])
+      },
+      source: "off"
+    };
+  }
+
+  /* ---------------- Analiz akışı ---------------- */
+
+  var lastCode = "";
+
+  function analyze(barcode) {
+    barcode = String(barcode || "").replace(/\D/g, "");
+    hideAlert();
+
+    if (barcode.length < 6) {
+      showAlert("Lütfen geçerli bir barkod girin (en az 6 hane).");
+      return;
+    }
+
+    setLoading(true, "Ürün verisi getiriliyor…");
+    $("result").innerHTML = "";
+    lastCode = barcode;
+
+    var local = localFind(barcode);
+    var promise;
+    var offline = (typeof navigator.onLine === "boolean") && !navigator.onLine;
+
+    if (local && offline) {
+      promise = Promise.resolve({ product: local, source: "local" });
+    } else {
+      promise = fetchOFF(barcode).then(function (p) {
+        if (p) return { product: fromOFF(p, barcode), source: "off" };
+        if (local) return { product: local, source: "local" };
+        return null;
+      });
+    }
+
+    promise.then(function (res) {
+      setLoading(false);
+      if (!res) {
+        showAlert("<strong>Ürün bulunamadı.</strong><br>Barkod " + esc(barcode) +
+          " hem Open Food Facts’te hem de yerel veri tabanında kayıtlı değil. " +
+          "Barkodu kontrol edin ya da “Ürünler” sekmesinden örnek bir ürün seçin.");
+        return;
+      }
+      if (res.source === "off") {
+        var nutri = res.product.nutriGrade;
+        showAlert("Veri <strong>Open Food Facts</strong> açık veri tabanından alındı." +
+          (nutri ? " (Nutri-Score: " + esc(nutri) + ")" : ""), "info");
+      } else {
+        showAlert("Bu barkod açık veri tabanında kayıtlı değil; analiz " +
+          "<strong>yerel veri tabanından</strong> yapıldı.", "info");
+      }
+      renderResult(res.product, res.source);
+    });
+  }
+
+  /* ---------------- Sonuç görünümü ---------------- */
+
+  function renderResult(p, source) {
+    var sc = S.score(p);
+    var b = S.band(sc);
+    var col = S.color(sc);
+    var comps = S.components(p);
+    var alts = S.alternatives(p, LOCAL);
+    var refs = CFG.dailyRefs;
+
+    var rows = [
+      { key: "energy", name: "Enerji", unit: "kcal", ref: refs.energy, dec: 0 },
+      { key: "fat", name: "Yağ", unit: "g", ref: null, dec: 1 },
+      { key: "satFat", name: "Doymuş yağ", unit: "g", ref: refs.satFat, dec: 1 },
+      { key: "sugar", name: "Şeker", unit: "g", ref: refs.sugar, dec: 1 },
+      { key: "salt", name: "Tuz", unit: "g", ref: refs.salt, dec: 2 },
+      { key: "fiber", name: "Diyet lifi", unit: "g", ref: refs.fiber, dec: 1 },
+      { key: "protein", name: "Protein", unit: "g", ref: refs.protein, dec: 1 }
+    ];
+
+    var nutriHtml = rows.map(function (r) {
+      var v = p.per100 ? p.per100[r.key] : null;
+      var val = (v == null || !isFinite(v)) ? null : Number(v);
+      var bar = "";
+      if (val != null && r.ref) {
+        var dv = val / r.ref * 100;
+        var cls = dv > 100 ? " over" : (dv > 75 ? " near" : "");
+        var w = Math.min(100, dv);
+        bar = '<td class="n-bar"><div class="dv-track"><div class="dv-fill' + cls +
+          '" style="width:' + w.toFixed(1) + '%"></div></div>' +
+          '<div class="dv-cap">Günlük referansın %' + fmt(dv, 0) + '’i</div></td>';
+      } else {
+        bar = '<td class="n-bar"></td>';
+      }
+      return "<tr>" +
+        '<td class="n-name">' + r.name + "</td>" +
+        '<td class="n-val">' + (val == null ? "—" : fmt(val, r.dec) + " " + r.unit) + "</td>" +
+        bar + "</tr>";
+    }).join("");
+
+    var compRows = [
+      { key: "sugar", name: "Şeker", neg: true },
+      { key: "satFat", name: "Doymuş yağ", neg: true },
+      { key: "salt", name: "Tuz", neg: true },
+      { key: "energy", name: "Enerji", neg: true },
+      { key: "fiber", name: "Diyet lifi", neg: false },
+      { key: "protein", name: "Protein", neg: false }
+    ].map(function (c) {
+      var v = comps[c.key];
+      var w = CFG.weights[c.key];
+      var pts = w * v;
+      return '<div class="component">' +
+        '<div class="component-head"><strong>' + c.name + "</strong>" +
+        '<span class="pts" style="color:' + (c.neg ? "#dc2626" : "#0e9f6e") + '">' +
+        (c.neg ? "−" : "+") + fmt(pts, 1) + " puan</span></div>" +
+        '<div class="c-track"><div class="c-fill ' + (c.neg ? "neg" : "pos") +
+        '" style="width:' + v.toFixed(1) + '%"></div></div></div>';
+    }).join("");
+
+    var altHtml;
+    if (alts.length) {
+      altHtml = '<ul class="alts">' + alts.map(function (a, i) {
+        var delta = a.score - sc;
+        var pct = sc > 0 ? Math.round(delta / sc * 100) : null;
+        return '<li><button class="alt-item" data-code="' + esc(a.product.barcode) + '">' +
+          '<span class="alt-rank">' + (i + 1) + "</span>" +
+          '<span class="alt-main"><span class="alt-name">' + esc(a.product.name) + "</span>" +
+          '<span class="alt-sub">' + esc(a.product.brand) + " • " +
+          (pct != null ? "%" + pct + " daha yüksek" : "+" + fmt(delta, 0) + " puan") +
+          "</span></span>" +
+          '<span class="alt-score"><span class="val" style="color:' + S.color(a.score) + '">' +
+          fmt(a.score, 0) + '</span><span class="delta">skor</span></span>' +
+          "</button></li>";
+      }).join("") + "</ul>" +
+      '<div class="legend"><span class="l-pos">Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün</span></div>';
+    } else {
+      var hasLocalInCat = LOCAL.some(function (x) { return x.category === p.category; });
+      if (!hasLocalInCat) {
+        altHtml = '<p class="no-alt">Bu ürünün kategorisi (<strong>' + catLabel(p.category) +
+          "</strong>) yerel veri tabanında temsil edilmediği için alternatif önerisi yapılamıyor. " +
+          "“Ürünler” sekmesindeki 50 örnek ürün üzerinde deneyebilirsiniz.</p>";
+      } else {
+        altHtml = '<p class="no-alt">Bu ürün <strong>' + catLabel(p.category) +
+          "</strong> kategorisindeki en yüksek skorlu ürün. Daha sağlıklı bir alternatif bulunmuyor.</p>";
+      }
+    }
+
+    var html =
+      '<div class="card result-card">' +
+        '<div class="src-badge' + (source === "off" ? "" : " local") + '">' +
+          '<span class="dot"></span>' +
+          (source === "off" ? "Kaynak: Open Food Facts açık veri tabanı"
+                            : "Kaynak: Yerel bulut veri tabanı (örnek veri seti)") +
+        "</div>" +
+        '<div class="result-body">' +
+          '<h2 class="product-name">' + esc(p.name) + "</h2>" +
+          '<p class="product-meta">' + esc(p.brand) +
+            (p.quantity ? " • " + esc(p.quantity) : "") +
+            " • Barkod " + esc(p.barcode) + "</p>" +
+          '<span class="cat-chip">' + esc(catLabel(p.category)) + "</span>" +
+
+          '<div class="score-row">' +
+            '<div class="ring">' +
+              '<svg width="118" height="118" viewBox="0 0 118 118">' +
+                '<circle class="ring-bg" cx="59" cy="59" r="52" fill="none" stroke-width="11"/>' +
+                '<circle class="ring-fg" cx="59" cy="59" r="52" fill="none" stroke-width="11" ' +
+                'stroke-linecap="round" stroke="' + col + '" stroke-dasharray="0 ' + CIRC.toFixed(1) + '"/>' +
+              "</svg>" +
+              '<div class="ring-value"><div class="ring-number" style="color:' + col + '">' +
+                fmt(sc, 0) + '</div><div class="ring-of">100 üzerinden</div></div>' +
+            "</div>" +
+            '<div class="score-info">' +
+              '<span class="band-label" style="background:' + col + '">' + b.label + "</span>" +
+              '<p class="score-note">' + S.note(sc) + "</p>" +
+            "</div>" +
+          "</div>" +
+
+          '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
+          '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
+
+          '<h3 class="sub-title">Bu puan nasıl hesaplandı?</h3>' +
+          compRows +
+          '<div class="legend"><span class="l-neg">Skordan düşen (olumsuz)</span>' +
+          '<span class="l-pos">Skora eklenen (olumlu)</span></div>' +
+
+          '<h3 class="sub-title">En sağlıklı alternatifler</h3>' +
+          altHtml +
+        "</div>" +
+      "</div>";
+
+    $("result").innerHTML = html;
+
+    // halkayı animasyonla doldur
+    var fg = document.querySelector("#result .ring-fg");
+    if (fg) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          var len = (sc / 100) * CIRC;
+          fg.setAttribute("stroke-dasharray", len.toFixed(1) + " " + CIRC.toFixed(1));
+        });
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("#result .alt-item"), function (btn) {
+      btn.addEventListener("click", function () {
+        var code = btn.dataset.code;
+        var prod = localFind(code);
+        if (prod) {
+          $("barcodeInput").value = code;
+          renderResult(prod, "local");
+          showAlert("Alternatif ürün yerel veri tabanından analiz edildi.", "info");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+    });
+  }
+
+  /* ---------------- Kamera / barkod okuma ---------------- */
+
+  var stream = null, detector = null, zxingReader = null, rafId = null;
+  var lastDetect = { code: "", time: 0 };
+
+  function setStatus(msg) { $("scanStatus").textContent = msg; }
+
+  /* --- Ortam teşhisi: neden kamera/barkod çalışmıyor? --- */
+
+  function mark(ok) { return ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'; }
+
+  function renderDiagnostics(extra) {
+    var secure = !!window.isSecureContext;
+    var media = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    var native = "BarcodeDetector" in window;
+    var zxing = !!window.ZXing;
+    var engine = native ? "BarcodeDetector" : (zxing ? "ZXing" : "yükleniyor…");
+
+    var html =
+      "Güvenli bağlam (HTTPS/localhost): " + mark(secure) + "<br>" +
+      "Kamera API (getUserMedia): " + mark(media) + "<br>" +
+      "Barkod motoru: " + (native || zxing ? '<span class="ok">' + engine + "</span>"
+                                           : '<span class="warn">' + engine + "</span>");
+    if (extra) html += "<br>" + extra;
+    $("diag").innerHTML = html;
+  }
+
+  function cameraErrorText(err) {
+    var n = (err && err.name) || "";
+    if (n === "NotAllowedError" || n === "PermissionDeniedError")
+      return "<strong>Kamera izni reddedildi.</strong> Adres çubuğundaki kamera/kilit " +
+        "simgesinden “İzin ver” seçin, sonra sayfayı yenileyin. İzin yalnızca güvenli " +
+        "bağlamda (HTTPS veya localhost) verilebilir.";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError")
+      return "<strong>Kamera bulunamadı.</strong> Cihazda kullanılabilir bir kamera olduğundan emin olun.";
+    if (n === "NotReadableError" || n === "TrackStartError")
+      return "<strong>Kamera meşgul.</strong> Kamerayı kullanan diğer uygulamaları (Zoom, Teams, " +
+        "kamera uygulaması) kapatıp tekrar deneyin.";
+    if (n === "OverconstrainedError")
+      return "Kamera istenen ayarları desteklemiyor.";
+    if (n === "SecurityError")
+      return "<strong>Güvenli bağlam değil.</strong> Kamera yalnızca HTTPS veya " +
+        "<code>http://localhost</code> üzerinden açılır. Telefonla denemek için " +
+        "<code>python server.py --https</code> komutunu kullanın.";
+    return "Kamera erişimi sağlanamadı" + (n ? " (" + esc(n) + ")" : "") + ".";
+  }
+
+  function handleDetected(code) {
+    var now = Date.now();
+    if (!code) return;
+    if (lastDetect.code === code && now - lastDetect.time < 4000) return;
+    lastDetect = { code: code, time: now };
+    setStatus("Barkod bulundu: " + code);
+    $("barcodeInput").value = code;
+    analyze(code);
+  }
+
+  function scanLoop() {
+    if (!detector || !stream) return;
+    detector.detect(videoElement()).then(function (codes) {
+      if (codes && codes.length) handleDetected(codes[0].rawValue);
+    }).catch(function () { /* geçici hata: yinele */ }).finally(function () {
+      rafId = setTimeout(scanLoop, 220);
+    });
+  }
+
+  function videoElement() { return $("video"); }
+
+  function stopCamera() {
+    if (rafId) { clearTimeout(rafId); rafId = null; }
+    if (zxingReader) { try { zxingReader.stop(); } catch (e) {} zxingReader = null; }
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    videoElement().srcObject = null;
+    torchOn = false;
+    $("scanner").classList.add("off");
+    $("btnCamera").textContent = "Kamerayı Başlat";
+    $("btnStop").classList.add("hidden");
+    $("btnTorch").classList.add("hidden");
+    $("btnTorch").textContent = "Fener";
+    setStatus("Kamera kapalı — “Kamerayı Başlat” ile barkod okutun");
+  }
+
+  var torchOn = false;
+
+  function tryTorch() {
+    if (!stream) return;
+    var track = stream.getVideoTracks()[0];
+    var caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (!caps.torch) { showAlert("Bu cihazda fener (torch) desteklenmiyor.", "info"); return; }
+    torchOn = !torchOn;
+    track.applyConstraints({ advanced: [{ torch: torchOn }] })
+      .then(function () { $("btnTorch").textContent = torchOn ? "Feneri Kapat" : "Fener"; })
+      .catch(function () { torchOn = false; });
+  }
+
+  function startCamera() {
+    if (stream) { stopCamera(); return; }
+
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      renderDiagnostics('<span class="bad">kamera bu sayfada açılamaz</span>');
+      showAlert("<strong>Kamera yalnızca güvenli bağlamda çalışır.</strong><br>" +
+        "Şu anki adres: <code>" + esc(location.protocol + "//" + location.host) + "</code><br>" +
+        "• Bilgisayarda: <code>http://localhost:8000</code> kullanın.<br>" +
+        "• Telefonda: bilgisayarda <code>python server.py --https</code> çalıştırıp " +
+        "<code>https://&lt;bilgisayar-ip&gt;:8443</code> adresini açın (ilk açılışta " +
+        "“Gelişmiş → Yine de devam et” demeniz yeterli).<br>" +
+        "Bu arada barkodu elle girebilirsiniz.");
+      return;
+    }
+
+    setStatus("Kamera başlatılıyor…");
+    renderDiagnostics();
+
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }
+    }).then(function (s) {
+      stream = s;
+      var v = videoElement();
+      v.srcObject = s;
+      $("scanner").classList.remove("off");
+      $("btnCamera").textContent = "Kamerayı Durdur";
+      $("btnStop").classList.remove("hidden");
+      return v.play();
+    }).then(function () {
+      var track = stream.getVideoTracks()[0];
+      var caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.torch) $("btnTorch").classList.remove("hidden");
+
+      if ("BarcodeDetector" in window) {
+        try {
+          detector = new window.BarcodeDetector({
+            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"]
+          });
+          setStatus("Kamera hazır — barkodu çerçeveye tutun");
+          renderDiagnostics('<span class="ok">yerel motor: BarcodeDetector</span>');
+          scanLoop();
+          return;
+        } catch (e) { detector = null; }
+      }
+      loadZXing(function (ok) {
+        if (ok) startZXing(); else failEngine();
+      });
+    }).catch(function (err) {
+      setStatus("Kamera açılamadı");
+      showAlert(cameraErrorText(err) +
+        "<br><br>Bu arada barkodu elle girebilir ya da “Ürünler” sekmesinden örnek bir ürün seçebilirsiniz.");
+      renderDiagnostics('<span class="bad">hata: ' + esc((err && err.name) || "bilinmiyor") + "</span>");
+    });
+  }
+
+  /* Barkod motoru: önce yerel kopya, olmazsa CDN. Hiçbiri olmazsa elle giriş. */
+  function loadZXing(cb) {
+    if (window.ZXing) { cb(true); return; }
+    var sources = ["js/vendor/zxing.min.js",
+                   "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"];
+    var i = 0;
+
+    function tryNext() {
+      if (i >= sources.length) { cb(false); return; }
+      var s = document.createElement("script");
+      s.src = sources[i++];
+      s.onload = function () { if (window.ZXing) cb(true); else tryNext(); };
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    }
+
+    tryNext();
+  }
+
+  function failEngine() {
+    setStatus("Barkod motoru yüklenemedi — barkodu elle girin");
+    renderDiagnostics('<span class="bad">barkod motoru yok</span>');
+    showAlert("<strong>Barkod okuma motoru yüklenemedi.</strong> Kamera görüntü veriyor " +
+      "ancak kod çözücü çalışamıyor. Barkodu elle girebilirsiniz; “Ürünler” sekmesinde " +
+      "50 örnek ürün de var.", "info");
+  }
+
+  function startZXing() {
+    try {
+      zxingReader = new window.ZXing.BrowserMultiFormatReader();
+      zxingReader.decodeFromVideoElement(videoElement(), function (result) {
+        if (result) handleDetected(result.getText());
+      });
+      setStatus("Kamera hazır (ZXing) — barkodu çerçeveye tutun");
+      renderDiagnostics('<span class="ok">motor: ZXing</span>');
+    } catch (e) { failEngine(); }
+  }
+
+  /* ---------------- Ürün listesi ---------------- */
+
+  var activeCat = "all";
+
+  function renderChips() {
+    var wrap = $("categoryChips");
+    var items = [{ key: "all", label: "Tümü" }].concat(
+      Object.keys(CFG.categories).map(function (k) {
+        return { key: k, label: CFG.categories[k] };
+      })
+    );
+    wrap.innerHTML = items.map(function (it) {
+      return '<button class="chip' + (it.key === activeCat ? " active" : "") +
+        '" data-cat="' + it.key + '">' + esc(it.label) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        activeCat = c.dataset.cat;
+        renderChips();
+        renderList();
+      });
+    });
+  }
+
+  function renderList() {
+    var q = ($("searchInput").value || "").toLowerCase().trim();
+    var items = LOCAL.filter(function (p) {
+      if (activeCat !== "all" && p.category !== activeCat) return false;
+      if (!q) return true;
+      return (p.name + " " + p.brand + " " + p.barcode).toLowerCase().indexOf(q) !== -1;
+    }).map(function (p) {
+      return { p: p, s: S.score(p) };
+    }).sort(function (a, b) { return b.s - a.s; });
+
+    $("listEmpty").className = items.length ? "empty hidden" : "empty";
+    $("productList").innerHTML = items.map(function (x) {
+      return '<button class="list-item" data-code="' + esc(x.p.barcode) + '">' +
+        '<span class="li-main"><span class="li-name">' + esc(x.p.name) + "</span>" +
+        '<span class="li-sub">' + esc(x.p.brand) + " • " + esc(catLabel(x.p.category)) +
+        " • " + esc(x.p.barcode) + "</span></span>" +
+        '<span class="score-pill" style="background:' + S.color(x.s) + '">' +
+        fmt(x.s, 0) + "</span></button>";
+    }).join("");
+
+    Array.prototype.forEach.call($("productList").querySelectorAll(".list-item"), function (b) {
+      b.addEventListener("click", function () {
+        var prod = localFind(b.dataset.code);
+        if (!prod) return;
+        document.querySelector('.tab[data-tab="scan"]').click();
+        $("barcodeInput").value = prod.barcode;
+        renderResult(prod, "local");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+  }
+
+  /* ---------------- Bulgular sekmesi ---------------- */
+
+  var PAPER_TABLE = [
+    ["Süt ve Süt Ürünleri", 10, "%100", "1,2 sn", "74,5"],
+    ["Tahıl ve Kahvaltılık Gevrekler", 10, "%100", "1,3 sn", "61,2"],
+    ["Paketli Atıştırmalıklar", 10, "%100", "1,4 sn", "28,4"],
+    ["Gazlı ve Meyveli İçecekler", 10, "%90", "1,6 sn", "32,0"],
+    ["Hazır Soslar ve Konserveler", 10, "%100", "1,5 sn", "53,8"],
+    ["TOPLAM / GENEL ORTALAMA", 50, "%98", "1,4 sn", "49,9", true]
+  ];
+
+  function renderFindings() {
+    $("paperTable").innerHTML = PAPER_TABLE.map(function (r) {
+      return "<tr" + (r[5] ? ' class="total"' : "") + "><td>" + esc(r[0]) + "</td>" +
+        '<td class="num">' + r[1] + "</td>" +
+        '<td class="num">' + r[2] + "</td>" +
+        '<td class="num">' + r[3] + "</td>" +
+        '<td class="num">' + r[4] + "</td></tr>";
+    }).join("");
+
+    var summary = window.LOCAL_SUMMARY || [];
+    var totalN = 0, totalSum = 0;
+    var rows = summary.map(function (s) {
+      totalN += s.n;
+      totalSum += s.avgScore * s.n;
+      return "<tr><td>" + esc(catLabel(s.category)) + "</td>" +
+        '<td class="num">' + s.n + "</td>" +
+        '<td class="num">' + fmt(s.avgScore, 1) + "</td></tr>";
+    });
+    var gen = totalN ? totalSum / totalN : 0;
+    rows.push('<tr class="total"><td>GENEL ORTALAMA</td>' +
+      '<td class="num">' + totalN + '</td><td class="num">' + fmt(gen, 1) + "</td></tr>");
+    $("localTable").innerHTML = rows.join("");
+
+    var max = Math.max.apply(null, summary.map(function (s) { return s.avgScore; }));
+    $("avgBars").innerHTML = summary.map(function (s) {
+      return '<div class="bar-row"><div>' +
+        '<div class="bar-label">' + esc(catLabel(s.category)) + "</div>" +
+        '<div class="bar-track"><div class="bar-fill" style="width:' +
+        (s.avgScore / max * 100).toFixed(1) + '%"></div></div></div>' +
+        '<div class="bar-val">' + fmt(s.avgScore, 1) + "</div></div>";
+    }).join("");
+  }
+
+  /* ---------------- Algoritma sekmesi ---------------- */
+
+  function renderAlgo() {
+    var w = CFG.weights, s = CFG.scales;
+
+    $("formulaBox").innerHTML =
+      "Sağlık Skoru (S) = 100<br>" +
+      "&nbsp;&nbsp;− ( w₁·P<sub>şeker</sub> + w₂·P<sub>doymuş_yağ</sub> + " +
+      "w₃·P<sub>tuz</sub> + w₄·P<sub>enerji</sub> )<br>" +
+      "&nbsp;&nbsp;+ ( w₅·P<sub>lif</sub> + w₆·P<sub>protein</sub> )<br><br>" +
+      "P<sub>x</sub> = 100 × min( 1 , değer / eşik ) &nbsp;&nbsp;→&nbsp;&nbsp; " +
+      "S ∈ [0, 100]";
+
+    var rows = [
+      ["Şeker (gıda)", "−", w.sugar, fmt(s.sugarLow, 0) + " → " + fmt(s.sugarHigh, 0) + " g/100 g"],
+      ["Şeker (içecek)", "−", w.sugar, fmt(s.drinkSugarLow, 0) + " → " + fmt(s.drinkSugarHigh, 0) + " g/100 ml"],
+      ["Doymuş yağ", "−", w.satFat, "0 → " + fmt(s.satFat, 0) + " g/100 g"],
+      ["Tuz", "−", w.salt, "0 → " + fmt(s.salt, 0) + " g/100 g"],
+      ["Enerji", "−", w.energy, fmt(s.energyLow, 0) + " → " + fmt(s.energyHigh, 0) + " kcal"],
+      ["Diyet lifi", "+", w.fiber, "0 → " + fmt(s.fiber, 0) + " g/100 g"],
+      ["Protein", "+", w.protein, "0 → " + fmt(s.protein, 0) + " g/100 g"]
+    ];
+    $("weightTable").querySelector("tbody").innerHTML = rows.map(function (r) {
+      return "<tr><td>" + esc(r[0]) + "</td>" +
+        '<td class="num" style="color:' + (r[1] === "−" ? "#dc2626" : "#0e9f6e") +
+        ';font-weight:700">' + r[1] + "</td>" +
+        '<td class="num">' + fmt(r[2], 2) + "</td>" +
+        "<td>" + esc(r[3]) + "</td></tr>";
+    }).join("");
+
+    var desc = {
+      excellent: "Serbest tüketilebilir",
+      good: "Sağlıklı tercih",
+      medium: "Ölçülü tüketin",
+      poor: "Sınırlayın",
+      bad: "Önerilmez — alternatif bakın"
+    };
+    $("bandsBox").innerHTML = CFG.bands.map(function (b, i) {
+      var upper = i === 0 ? 100 : CFG.bands[i - 1].min - 1;
+      return '<div class="band-row"><span class="band-dot" style="background:' +
+        ({ excellent: "#16a34a", good: "#65a30d", medium: "#d97706",
+           poor: "#ea580c", bad: "#dc2626" })[b.key] + '"></span>' +
+        '<span class="band-range">' + b.min + "–" + upper + "</span>" +
+        '<strong>' + esc(b.label) + "</strong>" +
+        '<span class="band-desc">' + esc(desc[b.key]) + "</span></div>";
+    }).join("");
+
+    var refs = CFG.dailyRefs;
+    $("refsBox").innerHTML = [
+      ["Enerji", refs.energy, "kcal"],
+      ["Şeker", refs.sugar, "g"],
+      ["Doymuş yağ", refs.satFat, "g"],
+      ["Tuz", refs.salt, "g"],
+      ["Diyet lifi", refs.fiber, "g"],
+      ["Protein", refs.protein, "g"]
+    ].map(function (r) {
+      return '<div class="ref"><div class="r-name">' + r[0] +
+        '</div><div class="r-val">' + r[1] + " " + r[2] + "</div></div>";
+    }).join("");
+  }
+
+  /* ---------------- Örnek barkodlar ---------------- */
+
+  function renderSamples() {
+    var picks = ["Tam Yağlı Süt", "Yulaf Ezmesi", "Tuzlu Patates Cipsi",
+                 "Kola", "Ton Balığı (Suda)", "Çilekli Meyveli Yoğurt"];
+    var chips = [];
+    picks.forEach(function (name) {
+      var p = LOCAL.filter(function (x) { return x.name === name; })[0];
+      if (p) chips.push('<button class="sample-chip" data-code="' + esc(p.barcode) +
+        '" title="' + esc(p.name) + '">' + esc(p.barcode) + "</button>");
+    });
+    var wrap = $("samples");
+    wrap.insertAdjacentHTML("beforeend", chips.join(""));
+    Array.prototype.forEach.call(wrap.querySelectorAll(".sample-chip"), function (c) {
+      c.addEventListener("click", function () {
+        $("barcodeInput").value = c.dataset.code;
+        analyze(c.dataset.code);
+      });
+    });
+    $("scanHint").innerHTML =
+      "Kamera ile gerçek zamanlı barkod okuma için <strong>Chrome / Edge / Android Chrome</strong> " +
+      "kullanın. Diğer tarayıcılarda barkodu elle girebilirsiniz. " +
+      "Veri önce Open Food Facts API’den alınır, bulunamazsa yerel veri tabanına düşer.";
+  }
+
+  /* ---------------- Olay bağlamaları ---------------- */
+
+  $("btnCamera").addEventListener("click", startCamera);
+  $("btnStop").addEventListener("click", stopCamera);
+  $("btnTorch").addEventListener("click", tryTorch);
+  $("btnAnalyze").addEventListener("click", function () { analyze($("barcodeInput").value); });
+  $("barcodeInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") analyze($("barcodeInput").value);
+  });
+  $("barcodeInput").addEventListener("input", function (e) {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 13);
+  });
+  $("searchInput").addEventListener("input", renderList);
+
+  /* ---------------- Başlat ---------------- */
+
+  renderSamples();
+  renderChips();
+  renderList();
+  renderFindings();
+  renderAlgo();
+
+  // Ortam teşhisi + barkod motoru önyüklemesi (BarcodeDetector yoksa ZXing hazırlansın)
+  renderDiagnostics();
+  if (!("BarcodeDetector" in window)) {
+    loadZXing(function (ok) {
+      renderDiagnostics(ok ? '<span class="ok">motor: ZXing (hazır)</span>'
+                           : '<span class="bad">barkod motoru yok</span>');
+    });
+  }
+
+  // Kamera izni daha önce reddedildiyse kullanıcıya baştan haber ver
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: "camera" }).then(function (st) {
+      if (st.state === "denied") {
+        renderDiagnostics('<span class="bad">kamera izni: reddedildi</span>');
+      }
+      st.onchange = function () { renderDiagnostics(); };
+    }).catch(function () { /* desteklenmiyorsa yoksay */ });
+  }
+
+  // Bilgi amaçlı: ilk ürünü örnek olarak göster
+  if (LOCAL.length) {
+    renderResult(LOCAL[0], "local");
+  }
+})();
