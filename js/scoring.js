@@ -75,16 +75,29 @@
     return { label: bands[bands.length - 1].label, key: bands[bands.length - 1].key, min: 0 };
   }
 
-  var COLORS = {
-    excellent: "#16a34a",
-    good: "#65a30d",
+  /* Bant renkleri CSS değişkenlerinden okunur (--s-excellent …),
+     böylece açık/koyu mod geçişinde skor renkleri de otomatik uyum sağlar. */
+  var FALLBACK_COLORS = {
+    excellent: "#2563eb",
+    good: "#06b6d4",
     medium: "#d97706",
     poor: "#ea580c",
     bad: "#dc2626"
   };
 
+  function cssVar(name, fallback) {
+    try {
+      var v = getComputedStyle(document.documentElement)
+        .getPropertyValue(name).trim();
+      return v || fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
   function color(s) {
-    return COLORS[band(s).key] || "#0e9f6e";
+    var key = band(s).key;
+    return cssVar("--s-" + key, FALLBACK_COLORS[key]) || "#2563eb";
   }
 
   /**

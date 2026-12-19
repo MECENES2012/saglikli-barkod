@@ -46,6 +46,7 @@
   /* Sekme değişiminde sayfa başa kaydırılır; ancak bir sonuç açılıyorsa
      bu kaydırma iptal edilir ki revealResult ile çakışmasın. */
   var pendingReveal = false;
+  var lastResult = null;   // ekrandaki son ürün (tema değişince yeniden boyanır)
 
   /* ---------------- Genel yardımcılar ---------------- */
 
@@ -446,6 +447,7 @@
   /* ---------------- Sonuç görünümü ---------------- */
 
   function renderResult(p, source) {
+    lastResult = { p: p, source: source };
     var sc = S.score(p);
     var b = S.band(sc);
     var col = S.color(sc);
@@ -496,7 +498,7 @@
       var pts = w * v;
       return '<div class="component">' +
         '<div class="component-head"><strong>' + c.name + "</strong>" +
-        '<span class="pts" style="color:' + (c.neg ? "#dc2626" : "#0e9f6e") + '">' +
+        '<span class="pts" style="color:' + (c.neg ? "#dc2626" : "var(--accent)") + '">' +
         (c.neg ? "−" : "+") + fmt(pts, 1) + " puan</span></div>" +
         '<div class="c-track"><div class="c-fill ' + (c.neg ? "neg" : "pos") +
         '" style="width:' + v.toFixed(1) + '%"></div></div></div>';
@@ -1004,7 +1006,7 @@
     ];
     $("weightTable").querySelector("tbody").innerHTML = rows.map(function (r) {
       return "<tr><td>" + esc(r[0]) + "</td>" +
-        '<td class="num" style="color:' + (r[1] === "−" ? "#dc2626" : "#0e9f6e") +
+        '<td class="num" style="color:' + (r[1] === "−" ? "#dc2626" : "var(--accent)") +
         ';font-weight:700">' + r[1] + "</td>" +
         '<td class="num">' + fmt(r[2], 2) + "</td>" +
         "<td>" + esc(r[3]) + "</td></tr>";
@@ -1020,8 +1022,9 @@
     $("bandsBox").innerHTML = CFG.bands.map(function (b, i) {
       var upper = i === 0 ? 100 : CFG.bands[i - 1].min - 1;
       return '<div class="band-row"><span class="band-dot" style="background:' +
-        ({ excellent: "#16a34a", good: "#65a30d", medium: "#d97706",
-           poor: "#ea580c", bad: "#dc2626" })[b.key] + '"></span>' +
+        ({ excellent: "var(--s-excellent)", good: "var(--s-good)",
+           medium: "var(--s-medium)", poor: "var(--s-poor)",
+           bad: "var(--s-bad)" })[b.key] + '"></span>' +
         '<span class="band-range">' + b.min + "–" + upper + "</span>" +
         '<strong>' + esc(b.label) + "</strong>" +
         '<span class="band-desc">' + esc(desc[b.key]) + "</span></div>";
@@ -1087,6 +1090,33 @@
     renderCart();
     showAlert("Sepet temizlendi.", "info");
   });
+
+  /* ---------------- Açık / koyu mod ---------------- */
+
+  var THEME_KEY = "saglikli_barkod_theme";
+
+  function currentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark"
+      ? "dark" : "light";
+  }
+
+  function applyTheme(t, rerender) {
+    document.documentElement.setAttribute("data-theme", t);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", t === "dark" ? "#0c1421" : "#eef3f8");
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* yoksay */ }
+    // Skor renkleri CSS değişkenlerinden okunduğu için görünüm tazelenir
+    if (rerender) {
+      renderList();
+      renderCart();
+      if (lastResult) renderResult(lastResult.p, lastResult.source);
+    }
+  }
+
+  $("btnTheme").addEventListener("click", function () {
+    applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+  });
+  applyTheme(currentTheme(), false);   // meta rengini temayla eşitle
 
   /* ---------------- Başlat ---------------- */
 

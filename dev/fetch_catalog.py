@@ -71,6 +71,9 @@ MAX_PER_CAT = int(sys.argv[sys.argv.index("--per-cat") + 1]) \
     if "--per-cat" in sys.argv else 200
 MAX_PAGES = int(sys.argv[sys.argv.index("--pages") + 1]) \
     if "--pages" in sys.argv else 8
+# Hız sınırı agressif ise --sleep 3 gibi büyük değer verin (503 azalır)
+SLEEP = float(sys.argv[sys.argv.index("--sleep") + 1]) \
+    if "--sleep" in sys.argv else 0.6
 
 
 def http_get(url, timeout=30):
@@ -218,7 +221,7 @@ def detect_category(text):
     return best
 
 
-def fetch_category(cat, tags, existing=()):
+def fetch_category(cat, tags, existing=(), checkpoint=None):
     # existing: bu kategoride zaten duran kodlar; `out` yalnızca YENİ ürünleri sayar
     seen, out = set(existing), []
     # --turkey verilirse Türk ürünleri önce çekilir (kullanıcı için öncelikli)
@@ -258,9 +261,11 @@ def fetch_category(cat, tags, existing=()):
                     continue
                 seen.add(p["code"])
                 out.append(p)
+            if checkpoint:
+                checkpoint(out)   # sayfa sayfa kaydet (yarım kalırsa kaybolmaz)
             print("    %-14s %s s%d -> %d ürün" % (cat, tag, page - 1, len(out)),
                   flush=True)
-            time.sleep(0.6)   # hız sınırına saygı
+            time.sleep(SLEEP)   # hız sınırına saygı
     return out
 
 
@@ -280,7 +285,15 @@ def main():
             print("  %-16s atlandı (zaten dolu: %d)" % (cat, before), flush=True)
             continue
         existing = [c for c, p in all_p.items() if p["category"] == cat]
-        items = fetch_category(cat, tags, existing)
+
+        def checkpoint(items, _cat=cat):
+            # her sayfadan sonra diske yaz: zaman aşımında ilerleme kaybolmasın
+            for p in items:
+                p["category"] = _cat
+                all_p[p["code"]] = p
+            save(all_p)
+
+        items = fetch_category(cat, tags, existing, checkpoint)
         for p in items:
             p["category"] = cat
             all_p[p["code"]] = p
