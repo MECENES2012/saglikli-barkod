@@ -24,13 +24,6 @@
   <span class="grant-badge">TÜBİTAK 2204-A • Yazılım Alanı</span>
 </header>
 
-<nav class="tabs" role="tablist" aria-label="Bölümler">
-  <button class="tab active" role="tab" aria-selected="true" data-tab="scan">Tara</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="products">Ürünler</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="findings">Bulgular</button>
-  <button class="tab" role="tab" aria-selected="false" data-tab="algo">Algoritma</button>
-</nav>
-
 <main>
 
   <!-- ==================== TARA ==================== -->
@@ -82,6 +75,25 @@
     </div>
     <div class="list" id="productList"></div>
     <p class="empty hidden" id="listEmpty">Arama sonucu bulunamadı.</p>
+  </section>
+
+  <!-- ==================== SEPET ==================== -->
+  <section class="panel" id="tab-cart" role="tabpanel">
+    <div class="card" id="cartSummary">
+      <h2 class="section-title">Sepetim <span class="tag alt" id="cartCount">0 ürün</span></h2>
+      <p class="section-sub">Seçtiğiniz ürünlerin toplam besin değeri ve ortalama sağlık skoru.</p>
+      <div class="totals" id="cartTotals"></div>
+    </div>
+
+    <div class="card" id="cartListCard">
+      <h2 class="section-title">Sepetteki ürünler</h2>
+      <div class="cart-list" id="cartList"></div>
+      <p class="empty hidden" id="cartEmpty">Sepetiniz henüz boş. Bir ürünü analiz edip
+        “Satın Al” ile ekleyebilir ya da “Ürünler” sekmesinden seçebilirsiniz.</p>
+      <div class="cart-actions">
+        <button class="btn ghost hidden" id="btnClearCart">Sepeti temizle</button>
+      </div>
+    </div>
   </section>
 
   <!-- ==================== BULGULAR ==================== -->
@@ -186,6 +198,63 @@
   <p>Muhammed Enes CAN (Proje Öğrencisi) • Emre ALACAKAPI (Danışman Öğretmen) — Erzurum, 2026</p>
   <p class="disclaimer">Bu uygulama bilgilendirme amaçlıdır; tıbbi tavsiye yerine geçmez.</p>
 </footer>
+
+<!-- ==================== ALT MENÜ ==================== -->
+<nav class="tabbar" role="tablist" aria-label="Bölümler">
+  <button class="tab active" role="tab" aria-selected="true" data-tab="scan">
+    <span class="tab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+        <path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>
+      </svg>
+    </span>
+    <span class="tab-txt">Tara</span>
+  </button>
+
+  <button class="tab" role="tab" aria-selected="false" data-tab="products">
+    <span class="tab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 8.5 12 4 3 8.5v7L12 20l9-4.5v-7Z"/>
+        <path d="M3 8.5 12 13l9-4.5M12 13v7"/>
+      </svg>
+    </span>
+    <span class="tab-txt">Ürünler</span>
+  </button>
+
+  <button class="tab" role="tab" aria-selected="false" data-tab="cart">
+    <span class="tab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+        <path d="M2.5 3h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.3L21 7H6"/>
+      </svg>
+      <span class="tab-badge hidden" id="cartBadge">0</span>
+    </span>
+    <span class="tab-txt">Sepet</span>
+  </button>
+
+  <button class="tab" role="tab" aria-selected="false" data-tab="findings">
+    <span class="tab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+      </svg>
+    </span>
+    <span class="tab-txt">Bulgular</span>
+  </button>
+
+  <button class="tab" role="tab" aria-selected="false" data-tab="algo">
+    <span class="tab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 5H7l5 7-5 7h10"/>
+      </svg>
+    </span>
+    <span class="tab-txt">Algoritma</span>
+  </button>
+</nav>
 
 <script src="js/config.js"></script>
 <script src="js/products.js"></script>

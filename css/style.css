@@ -41,7 +41,7 @@ html, body {
 body {
   max-width: 640px;
   margin: 0 auto;
-  padding: 0 14px 40px;
+  padding: 0 14px 104px;   /* alt menü için boşluk */
 }
 
 .hidden { display: none !important; }
@@ -76,36 +76,59 @@ body {
   border-radius: 999px;
 }
 
-/* ---------------- Sekmeler ---------------- */
-.tabs {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+/* ---------------- Alt menü ---------------- */
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 60;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  background: var(--bg);
-  padding: 8px 0 10px;
-  margin-bottom: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 24px rgba(16, 35, 28, .10);
 }
 .tab {
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 0;
+  background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: .86rem;
+  font-size: .68rem;
   font-weight: 600;
-  padding: 9px 4px;
-  border-radius: 999px;
+  padding: 5px 2px;
+  border-radius: 12px;
   cursor: pointer;
   transition: .18s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  position: relative;
 }
-.tab:hover { border-color: #bfd8cd; color: var(--text); }
+.tab-ico { display: grid; place-items: center; position: relative; line-height: 0; }
+.tab:hover { color: var(--text); background: var(--surface-2); }
 .tab.active {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.tab.active .tab-ico { transform: translateY(-1px); }
+.tab-badge {
+  position: absolute;
+  top: -6px; right: -10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(14, 159, 110, .28);
+  font-size: .64rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .panel { display: none; animation: fade .25s ease; }
@@ -550,4 +573,94 @@ body {
 
 @media (min-width: 560px) {
   .refs { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------------- Satın alma / sepet ---------------- */
+.buy-row { display: flex; gap: 10px; margin-top: 16px; }
+.buy-row .btn { flex: 1; padding: 12px 10px; font-size: .92rem; }
+.btn.buy {
+  background: linear-gradient(135deg, var(--accent), #14b8a6);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(14, 159, 110, .28);
+}
+.btn.buy:hover { filter: brightness(1.04); border-color: transparent; }
+.btn.buy.added { background: #16a34a; }
+
+.cart-list { display: flex; flex-direction: column; }
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.cart-item:last-child { border-bottom: 0; }
+.ci-main { flex: 1; min-width: 0; }
+.ci-name {
+  font-size: .9rem; font-weight: 600;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.ci-sub { font-size: .74rem; color: var(--muted); margin-top: 2px; }
+.ci-kcal { font-size: .74rem; color: var(--muted); margin-top: 3px; }
+.ci-kcal strong { color: var(--text); }
+.qty {
+  display: flex; align-items: center; gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+}
+.qty button {
+  width: 26px; height: 26px;
+  border: 0; border-radius: 7px;
+  background: #fff; color: var(--text);
+  font: inherit; font-weight: 700; font-size: 1rem;
+  cursor: pointer; line-height: 1;
+}
+.qty button:hover { background: var(--accent-soft); color: var(--accent-dark); }
+.qty span { min-width: 20px; text-align: center; font-weight: 700; font-size: .88rem; }
+.ci-score {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: #fff; font-weight: 700; font-size: .84rem;
+  flex: 0 0 auto;
+}
+.ci-del {
+  border: 0; background: transparent;
+  color: var(--muted); cursor: pointer;
+  font-size: 1.15rem; line-height: 1;
+  padding: 4px; border-radius: 8px;
+}
+.ci-del:hover { color: var(--danger); background: #fef2f2; }
+.cart-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.tot {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.tot .t-label { font-size: .74rem; color: var(--muted); }
+.tot .t-val { font-size: 1.16rem; font-weight: 700; margin-top: 3px; letter-spacing: -.02em; }
+.tot .t-sub { font-size: .69rem; color: var(--muted); margin-top: 2px; }
+.tot.hl { background: var(--accent-soft); border-color: #c8ecdd; }
+.tot.hl .t-val { color: var(--accent-dark); }
+.tot.wide { grid-column: 1 / -1; }
+
+.dv-mini { margin-top: 7px; }
+.dv-mini .dv-track { height: 6px; border-radius: 999px; background: #e6ede9; overflow: hidden; }
+.dv-mini .dv-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.dv-mini .dv-fill.over { background: var(--danger); }
+.dv-mini .dv-fill.near { background: var(--warn); }
+
+@media (min-width: 560px) {
+  .totals { grid-template-columns: repeat(3, 1fr); }
 }

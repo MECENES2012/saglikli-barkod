@@ -44,7 +44,9 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Sağlık skoru** | Makaledeki formül: `S = 100 − (w₁·Pşeker + w₂·PdoymuşYağ + w₃·Ptuz + w₄·Penerji) + (w₅·Plif + w₆·Pprotein)`, 0–100 |
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
-| **Ürün kataloğu** | 5 kategoride 50 ürün, arama ve kategori filtresiyle |
+| **Ürün kataloğu** | Open Food Facts’ten çekilen **yüzlerce gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
+| **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma — simgeli, ekranın altında sabit |
+| **Sepet ve satın alma** | Analiz edilen ürüne **“Satın Al”** ile sepete ekleme; sepette adet artırma–azaltma, ürün çıkarma ve **toplam kalori, yağ, doymuş yağ, şeker, tuz, lif, protein + ortalama skor** özeti (tarayıcıda saklanır) |
 | **Bulgular** | Makale Tablo 2 ile uygulamanın kendi hesapladığı kategori ortalamaları yan yana |
 
 ---
@@ -88,7 +90,7 @@ beraber sınırlandırılmıştır.
 
 ```
 saglikli-barkod/
-├── index.html            # Arayüz (4 sekme: Tara, Ürünler, Bulgular, Algoritma)
+├── index.html            # Arayüz (5 sekme: Tara, Ürünler, Sepet, Bulgular, Algoritma)
 ├── css/style.css         # Stilller
 ├── js/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir

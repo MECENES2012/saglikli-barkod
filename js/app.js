@@ -273,6 +273,176 @@
     });
   }
 
+  /* ---------------- Sepet (satın alma) ---------------- */
+
+  var CART_KEY = "saglikli_barkod_cart_v1";
+  var CART = [];
+
+  function cartLoad() {
+    try {
+      var raw = localStorage.getItem(CART_KEY);
+      CART = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(CART)) CART = [];
+    } catch (e) { CART = []; }
+  }
+
+  function cartSave() {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(CART)); } catch (e) { /* yoksay */ }
+  }
+
+  function cartUnits() {
+    return CART.reduce(function (n, it) { return n + it.qty; }, 0);
+  }
+
+  function switchTab(name) {
+    var btn = document.querySelector('.tab[data-tab="' + name + '"]');
+    if (btn) btn.click();
+  }
+
+  function addToCart(p, openCart) {
+    var found = null;
+    for (var i = 0; i < CART.length; i++) {
+      if (CART[i].code === p.barcode) { found = CART[i]; break; }
+    }
+    if (found) {
+      found.qty += 1;
+    } else {
+      CART.push({
+        code: p.barcode,
+        name: p.name,
+        brand: p.brand || "",
+        category: p.category,
+        quantity: p.quantity || "",
+        per100: p.per100 || {},
+        score: S.score(p),
+        qty: 1
+      });
+    }
+    cartSave();
+    renderCart();
+    if (openCart) switchTab("cart");
+  }
+
+  function cartChangeQty(code, delta) {
+    for (var i = 0; i < CART.length; i++) {
+      if (CART[i].code === code) {
+        CART[i].qty += delta;
+        if (CART[i].qty <= 0) CART.splice(i, 1);
+        break;
+      }
+    }
+    cartSave();
+    renderCart();
+  }
+
+  function cartRemove(code) {
+    CART = CART.filter(function (it) { return it.code !== code; });
+    cartSave();
+    renderCart();
+  }
+
+  function cartTotals() {
+    var t = { units: 0, kinds: CART.length, energy: 0, fat: 0, satFat: 0,
+              sugar: 0, salt: 0, fiber: 0, protein: 0, scoreSum: 0 };
+    CART.forEach(function (it) {
+      var n = it.per100 || {}, q = it.qty;
+      t.units += q;
+      t.energy += (Number(n.energy) || 0) * q;
+      t.fat += (Number(n.fat) || 0) * q;
+      t.satFat += (Number(n.satFat) || 0) * q;
+      t.sugar += (Number(n.sugar) || 0) * q;
+      t.salt += (Number(n.salt) || 0) * q;
+      t.fiber += (Number(n.fiber) || 0) * q;
+      t.protein += (Number(n.protein) || 0) * q;
+      t.scoreSum += (Number(it.score) || 0) * q;
+    });
+    t.avgScore = t.units ? t.scoreSum / t.units : 0;
+    return t;
+  }
+
+  function totTile(label, value, unit, ref, dec) {
+    var shown = fmt(value, dec);
+    var html = '<div class="tot">' +
+      '<div class="t-label">' + label + "</div>" +
+      '<div class="t-val">' + shown + (unit ? " " + unit : "") + "</div>";
+    if (ref != null && isFinite(value)) {
+      var dv = value / ref * 100;
+      var cls = dv > 100 ? "over" : (dv > 75 ? "near" : "");
+      html += '<div class="t-sub">Günlük referansın %' + fmt(dv, 0) + "’i</div>" +
+        '<div class="dv-mini"><div class="dv-track"><div class="dv-fill ' + cls +
+        '" style="width:' + Math.min(100, dv).toFixed(1) + '%"></div></div></div>';
+    }
+    return html + "</div>";
+  }
+
+  function renderCart() {
+    var badge = $("cartBadge");
+    var units = cartUnits();
+    badge.textContent = units > 99 ? "99+" : String(units);
+    badge.classList.toggle("hidden", units === 0);
+    $("cartCount").textContent = units + " ürün (" + CART.length + " çeşit)";
+
+    var empty = CART.length === 0;
+    $("cartSummary").classList.toggle("hidden", empty);
+    $("cartListCard").classList.toggle("hidden", false);
+    $("cartEmpty").classList.toggle("hidden", !empty);
+    $("cartList").classList.toggle("hidden", empty);
+    $("btnClearCart").classList.toggle("hidden", empty);
+    if (empty) { $("cartTotals").innerHTML = ""; $("cartList").innerHTML = ""; return; }
+
+    var t = cartTotals();
+    var r = CFG.dailyRefs;
+    $("cartTotals").innerHTML =
+      totTile("Toplam enerji", t.energy, "kcal", r.energy, 0) +
+      totTile("Toplam yağ", t.fat, "g", null, 1) +
+      totTile("Doymuş yağ", t.satFat, "g", r.satFat, 1) +
+      totTile("Toplam şeker", t.sugar, "g", r.sugar, 1) +
+      totTile("Toplam tuz", t.salt, "g", r.salt, 2) +
+      totTile("Diyet lifi", t.fiber, "g", r.fiber, 1) +
+      totTile("Protein", t.protein, "g", r.protein, 1) +
+      '<div class="tot hl"><div class="t-label">Ortalama sağlık skoru</div>' +
+        '<div class="t-val">' + fmt(t.avgScore, 0) + " / 100</div>" +
+        '<div class="t-sub">' + t.kinds + " çeşit • " + t.units + " adet ürün</div></div>" +
+      '<div class="tot wide"><div class="t-label">Sepet özeti</div>' +
+        '<div class="t-val">' + fmt(t.energy, 0) + " kcal • " +
+          fmt(t.protein, 1) + " g protein • " + fmt(t.sugar, 1) + " g şeker</div>" +
+        '<div class="t-sub">Her ürünün 100 g/ml değeri × adet sayısına göre hesaplanmıştır.</div></div>';
+
+    $("cartList").innerHTML = CART.map(function (it) {
+      var n = it.per100 || {};
+      var col = S.color(it.score);
+      return '<div class="cart-item" data-code="' + esc(it.code) + '">' +
+        '<div class="ci-score" style="background:' + col + '">' + fmt(it.score, 0) + "</div>" +
+        '<div class="ci-main">' +
+          '<div class="ci-name">' + esc(it.name) + "</div>" +
+          '<div class="ci-sub">' + esc(it.brand) + (it.quantity ? " • " + esc(it.quantity) : "") +
+            " • " + esc(catLabel(it.category)) + "</div>" +
+          '<div class="ci-kcal">100 g/ml’de <strong>' + fmt(n.energy, 0) + " kcal</strong>" +
+            " • şeker " + fmt(n.sugar, 1) + " g • tuz " + fmt(n.salt, 2) + " g" +
+            " • toplam <strong>" + fmt((Number(n.energy) || 0) * it.qty, 0) + " kcal</strong></div>" +
+        "</div>" +
+        '<div class="qty">' +
+          '<button type="button" data-act="dec" aria-label="Azalt">−</button>' +
+          "<span>" + it.qty + "</span>" +
+          '<button type="button" data-act="inc" aria-label="Artır">+</button>' +
+        "</div>" +
+        '<button class="ci-del" data-act="del" aria-label="Ürünü sepetten çıkar">×</button>' +
+      "</div>";
+    }).join("");
+
+    Array.prototype.forEach.call($("cartList").querySelectorAll(".cart-item"), function (row) {
+      var code = row.dataset.code;
+      Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) {
+        b.addEventListener("click", function () {
+          var act = b.dataset.act;
+          if (act === "inc") cartChangeQty(code, 1);
+          else if (act === "dec") cartChangeQty(code, -1);
+          else if (act === "del") cartRemove(code);
+        });
+      });
+    });
+  }
+
   /* ---------------- Sonuç görünümü ---------------- */
 
   function renderResult(p, source) {
@@ -395,6 +565,11 @@
           '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
           '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
 
+          '<div class="buy-row">' +
+            '<button class="btn primary" id="btnAddCart">Sepete Ekle</button>' +
+            '<button class="btn buy" id="btnBuy">🛒 Satın Al</button>' +
+          "</div>" +
+
           '<h3 class="sub-title">Bu puan nasıl hesaplandı?</h3>' +
           compRows +
           '<div class="legend"><span class="l-neg">Skordan düşen (olumsuz)</span>' +
@@ -431,6 +606,24 @@
         }
       });
     });
+
+    // Satın alma / sepete ekleme
+    var addBtn = $("btnAddCart"), buyBtn = $("btnBuy");
+    if (addBtn) {
+      addBtn.addEventListener("click", function () {
+        addToCart(p, false);
+        addBtn.textContent = "✓ Sepette";
+        addBtn.classList.add("buy", "added");
+        showAlert("<strong>Ürün sepete eklendi.</strong> “Sepet” sekmesinden toplam değerleri görebilirsiniz.", "info");
+      });
+    }
+    if (buyBtn) {
+      buyBtn.addEventListener("click", function () {
+        addToCart(p, true);
+        buyBtn.textContent = "✓ Sepete eklendi";
+        buyBtn.classList.add("added");
+      });
+    }
   }
 
   /* ---------------- Kamera / barkod okuma ---------------- */
@@ -888,15 +1081,23 @@
     syncAnalyzeBtn();
   });
   $("searchInput").addEventListener("input", renderList);
+  $("btnClearCart").addEventListener("click", function () {
+    CART = [];
+    cartSave();
+    renderCart();
+    showAlert("Sepet temizlendi.", "info");
+  });
 
   /* ---------------- Başlat ---------------- */
 
+  cartLoad();
   renderSamples();
   renderChips();
   renderSourceChips();
   renderList();
   renderFindings();
   renderAlgo();
+  renderCart();
 
   // Ortam teşhisi + barkod motoru önyüklemesi (BarcodeDetector yoksa ZXing hazırlansın)
   renderDiagnostics();

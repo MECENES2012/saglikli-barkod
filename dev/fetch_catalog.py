@@ -23,15 +23,27 @@ API = "https://world.openfoodfacts.org/api/v2/search"
 # 5 makale kategorisi -> OFF kategori etiketleri (birden fazla olabilir)
 CAT_TAGS = {
     "sut": ["en:milks", "en:dairies", "en:yogurts", "en:cheeses",
-            "en:fermented-milk-products", "en:butter"],
+            "en:fermented-milk-products", "en:butter", "en:cream",
+            "en:plain-yogurts", "en:white-cheeses", "en:yellow-cheeses",
+            "en:cow-milks", "en:drinking-yogurts", "en:fromage-blanc"],
     "tahil": ["en:breads", "en:breakfast-cereals", "en:mueslis",
-              "en:pastas", "en:cereals", "en:flours"],
+              "en:pastas", "en:cereals", "en:flours", "en:wheat-breads",
+              "en:whole-grain-breads", "en:cereal-flakes", "en:noodles",
+              "en:dried-pastas", "en:rusks", "en:crackers"],
     "atistirmalik": ["en:chocolates", "en:chocolate-bars", "en:biscuits",
-                     "en:snacks", "en:candies", "en:wafers", "en:nuts"],
+                     "en:snacks", "en:candies", "en:wafers", "en:nuts",
+                     "en:chips-and-crisps", "en:dried-fruits",
+                     "en:milk-chocolates", "en:dark-chocolates",
+                     "en:cookies", "en:crackers", "en:popcorns",
+                     "en:cooked-eggs", "en:cereal-bars"],
     "icecek": ["en:sodas", "en:juices", "en:teas", "en:energy-drinks",
-               "en:soft-drinks", "en:waters"],
+               "en:soft-drinks", "en:waters", "en:colas", "en:iced-teas",
+               "en:fruit-juices", "en:nectars", "en:lemonades",
+               "en:flavored-waters", "en:plant-based-beverages"],
     "sos": ["en:sauces", "en:canned-foods", "en:olives", "en:tomato-products",
-            "en:fish-cans", "en:mayonnaises", "en:ketchups"],
+            "en:fish-cans", "en:mayonnaises", "en:ketchups", "en:mustards",
+            "en:vegetable-cans", "en:pickles", "en:tomato-sauces",
+            "en:cooked-tunas", "en:legumes", "en:soups"],
 }
 
 # Anahtar kelime -> kategori (app.js'teki detectCategory ile aynı mantık)
@@ -56,28 +68,44 @@ REQUIRED = ("energy-kcal_100g", "sugars_100g", "saturated-fat_100g", "salt_100g"
 OPTIONAL = ("fiber_100g", "proteins_100g")
 
 MAX_PER_CAT = int(sys.argv[sys.argv.index("--per-cat") + 1]) \
-    if "--per-cat" in sys.argv else 60
+    if "--per-cat" in sys.argv else 200
+MAX_PAGES = int(sys.argv[sys.argv.index("--pages") + 1]) \
+    if "--pages" in sys.argv else 8
 
 
 def http_get(url, timeout=30):
-    """429/503 için uzun beklemeyle, 4 kez dener."""
+    """429/503 için kısa beklemeyle, 3 kez dener (hız sınırında boşa zaman kaybetmez)."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    for attempt in range(4):
+    for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code in (429, 503) and attempt < 3:
-                time.sleep(4 + 6 * attempt)   # hız sınırı: 4, 10, 16 sn
+            if e.code in (429, 503) and attempt < 2:
+                time.sleep(3 + 4 * attempt)   # 3, 7 sn
                 continue
-            print("  ! HTTP %s" % e.code)
+            print("  ! HTTP %s" % e.code, flush=True)
             return None
         except Exception as e:
-            if attempt == 3:
-                print("  ! istek başarısız:", e)
+            if attempt == 2:
+                print("  ! istek başarısız:", e, flush=True)
                 return None
-            time.sleep(3 * (attempt + 1))
+            time.sleep(2 * (attempt + 1))
     return None
+
+
+def save(all_p):
+    """Katalogu anında yazar (yarıda kalırsa ilerleme kaybolmaz)."""
+    out_path = os.path.join(BASE, "js", "catalog.js")
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("// Geniş ürün kataloğu - Open Food Facts'ten çekilmiştir (gerçek ürünler)\n")
+        f.write("// Oluşturucu: dev/fetch_catalog.py  |  Makaledeki 50 ürün js/products.js'dedir\n")
+        f.write("window.CATALOG_PRODUCTS = ")
+        f.write(json.dumps(list(all_p.values()), ensure_ascii=False, indent=1))
+        f.write(";\n")
+    os.replace(tmp, out_path)
+    return out_path
 
 
 def load_existing():
@@ -89,7 +117,14 @@ def load_existing():
         with open(path, encoding="utf-8") as f:
             txt = f.read()
         payload = txt[txt.index("["):txt.rindex("]") + 1]
-        return {p["code"]: p for p in json.loads(payload)}
+        out = {}
+        for p in json.loads(payload):
+            # eski sürümdeki gereksiz alanları at
+            out[p["code"]] = {k: v for k, v in p.items()
+                              if k in ("code", "name", "brand", "quantity",
+                                       "kcal", "sugar", "satFat", "salt",
+                                       "fiber", "protein", "fat", "category")}
+        return out
     except Exception:
         return {}
 
@@ -155,6 +190,7 @@ def normalize(p):
     brand = (p.get("brands") or "").split(",")[0].strip()
     qty = (p.get("quantity") or "").strip()
 
+    # `categories`/`tags` yalnızca filtrelemede kullanılır, dosyada tutulmaz
     return {
         "code": str(p["code"]),
         "name": name,
@@ -167,8 +203,8 @@ def normalize(p):
         "fiber": round(fiber, 1),
         "protein": round(prot, 1),
         "fat": round(fat, 1),
-        "categories": (p.get("categories") or ""),
-        "tags": " ".join(p.get("categories_tags") or []),
+        "_hay": (p.get("categories") or "") + " " +
+                " ".join(p.get("categories_tags") or []),
     }
 
 
@@ -182,20 +218,27 @@ def detect_category(text):
     return best
 
 
-def fetch_category(cat, tags):
-    seen, out = set(), []
-    for tag in tags:
+def fetch_category(cat, tags, existing=()):
+    # existing: bu kategoride zaten duran kodlar; `out` yalnızca YENİ ürünleri sayar
+    seen, out = set(existing), []
+    # --turkey verilirse Türk ürünleri önce çekilir (kullanıcı için öncelikli)
+    country = ["en:turkey"] if "--turkey" in sys.argv else []
+    combos = [(c, t) for c in (country + [None]) for t in tags]
+    for ccode, tag in combos:
         if len(out) >= MAX_PER_CAT:
             break
         page = 1
-        while len(out) < MAX_PER_CAT and page <= 4:
-            q = urllib.parse.urlencode({
+        while len(out) < MAX_PER_CAT and page <= MAX_PAGES:
+            params = {
                 "categories_tags": tag,
                 "fields": "code,product_name,product_name_tr,brands,quantity,"
                           "categories,categories_tags,nutriments",
                 "page_size": 100,
                 "page": page,
-            })
+            }
+            if ccode:
+                params["countries_tags"] = ccode
+            q = urllib.parse.urlencode(params)
             data = http_get(API + "?" + q)
             page += 1
             if not data:
@@ -210,13 +253,14 @@ def fetch_category(cat, tags):
                 if not p or p["code"] in seen:
                     continue
                 # Kategori doğrulaması: OFF etiketi VE anahtar kelime
-                hay = (p["name"] + " " + p["brand"] + " " +
-                       p["categories"] + " " + p["tags"]).lower()
+                hay = (p["name"] + " " + p["brand"] + " " + p.pop("_hay", "")).lower()
                 if detect_category(hay) != cat:
                     continue
                 seen.add(p["code"])
                 out.append(p)
-            time.sleep(1.0)   # hız sınırına saygı
+            print("    %-14s %s s%d -> %d ürün" % (cat, tag, page - 1, len(out)),
+                  flush=True)
+            time.sleep(0.6)   # hız sınırına saygı
     return out
 
 
@@ -226,36 +270,34 @@ def main():
         only = sys.argv[sys.argv.index("--only") + 1].split(",")
 
     all_p = load_existing()
-    print("Önceki katalog: %d ürün\n" % len(all_p))
-    print("Open Food Facts'ten gerçek ürünler çekiliyor…\n")
+    print("Önceki katalog: %d ürün\n" % len(all_p), flush=True)
+    print("Open Food Facts'ten gerçek ürünler çekiliyor…\n", flush=True)
     for cat, tags in CAT_TAGS.items():
         if only and cat not in only:
             continue
-        if len([p for p in all_p.values() if p["category"] == cat]) >= MAX_PER_CAT:
-            print("  %-16s atlandı (zaten dolu)" % cat)
+        before = len([p for p in all_p.values() if p["category"] == cat])
+        if before >= MAX_PER_CAT:
+            print("  %-16s atlandı (zaten dolu: %d)" % (cat, before), flush=True)
             continue
-        items = fetch_category(cat, tags)
-        print("  %-16s %3d ürün" % (cat, len(items)))
+        existing = [c for c, p in all_p.items() if p["category"] == cat]
+        items = fetch_category(cat, tags, existing)
         for p in items:
             p["category"] = cat
             all_p[p["code"]] = p
+        save(all_p)   # her kategoriden sonra kaydet
+        print("  %-16s +%d  (toplam %d)" % (cat, len(items), len(all_p)),
+              flush=True)
 
     total = len(all_p)
-    print(f"\nToplam (tekil barkod): {total}")
+    print("\nToplam (tekil barkod): %d" % total, flush=True)
     if total < 50:
-        print("UYARI: Çok az ürün çekildi, ağ bağlantısını kontrol edin.")
+        print("UYARI: Çok az ürün çekildi, ağ bağlantısını kontrol edin.",
+              flush=True)
         sys.exit(1)
 
-    out_path = os.path.join(BASE, "js", "catalog.js")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("// Geniş ürün kataloğu - Open Food Facts'ten çekilmiştir (gerçek ürünler)\n")
-        f.write("// Oluşturucu: dev/fetch_catalog.py  |  Makaledeki 50 ürün js/products.js'dedir\n")
-        f.write("window.CATALOG_PRODUCTS = ")
-        f.write(json.dumps(list(all_p.values()), ensure_ascii=False, indent=1))
-        f.write(";\n")
-
+    out_path = save(all_p)
     print("yazıldı: js/catalog.js  (%d ürün, %.0f KB)"
-          % (total, os.path.getsize(out_path) / 1024))
+          % (total, os.path.getsize(out_path) / 1024), flush=True)
 
 
 if __name__ == "__main__":
