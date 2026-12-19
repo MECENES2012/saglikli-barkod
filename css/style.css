@@ -766,3 +766,79 @@ body {
 [data-theme="dark"] .arch li { color: var(--text); }
 [data-theme="dark"] .btn.buy { box-shadow: 0 8px 18px rgba(59, 130, 246, .30); }
 [data-theme="dark"] .formula { color: #a7f3d0; }
+
+/* ---------------- Açılış (splash) ekranı ---------------- */
+body.splash-on { overflow: hidden; }
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  transition: opacity .55s ease, visibility .55s ease;
+}
+.splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-inner {
+  text-align: center;
+  padding: 24px;
+  animation: splash-in .6s ease both;
+}
+.splash-logo {
+  width: 88px; height: 88px;
+  margin: 0 auto 18px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, var(--accent), #14b8a6);
+  color: #fff;
+  display: grid; place-items: center;
+  box-shadow: 0 16px 36px rgba(14, 159, 110, .35);
+  animation: splash-pulse 1.7s ease-in-out infinite;
+}
+[data-theme="dark"] .splash-logo {
+  background: linear-gradient(135deg, var(--accent), #38bdf8);
+  box-shadow: 0 16px 36px rgba(59, 130, 246, .35);
+}
+.splash h1 {
+  font-size: 1.5rem;
+  margin: 0 0 6px;
+  letter-spacing: -.02em;
+}
+.splash p { margin: 0; font-size: .86rem; color: var(--muted); }
+.splash-bar {
+  width: 180px; height: 6px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, .25);
+  margin: 24px auto 16px;
+  overflow: hidden;
+}
+.splash-bar span {
+  display: block;
+  width: 55%; height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: splash-load 1.15s ease-in-out infinite;
+}
+.splash-tag {
+  display: inline-block;
+  font-size: .7rem; font-weight: 700;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+@keyframes splash-in {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes splash-load {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(360%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash-bar span, .splash-inner { animation: none; }
+}
