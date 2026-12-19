@@ -78,8 +78,8 @@
   /* Bant renkleri CSS değişkenlerinden okunur (--s-excellent …),
      böylece açık/koyu mod geçişinde skor renkleri de otomatik uyum sağlar. */
   var FALLBACK_COLORS = {
-    excellent: "#2563eb",
-    good: "#06b6d4",
+    excellent: "#16a34a",
+    good: "#65a30d",
     medium: "#d97706",
     poor: "#ea580c",
     bad: "#dc2626"
@@ -97,7 +97,7 @@
 
   function color(s) {
     var key = band(s).key;
-    return cssVar("--s-" + key, FALLBACK_COLORS[key]) || "#2563eb";
+    return cssVar("--s-" + key, FALLBACK_COLORS[key]) || "#16a34a";
   }
 
   /**

@@ -1103,7 +1103,7 @@
   function applyTheme(t, rerender) {
     document.documentElement.setAttribute("data-theme", t);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", t === "dark" ? "#0c1421" : "#eef3f8");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#0c1421" : "#eef3f0");
     try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* yoksay */ }
     // Skor renkleri CSS değişkenlerinden okunduğu için görünüm tazelenir
     if (rerender) {
