@@ -762,3 +762,7 @@ body {
 [data-theme="dark"] .c-fill.pos {
   background: linear-gradient(90deg, #93c5fd, var(--accent));
 }
+[data-theme="dark"] .findings li,
+[data-theme="dark"] .arch li { color: var(--text); }
+[data-theme="dark"] .btn.buy { box-shadow: 0 8px 18px rgba(59, 130, 246, .30); }
+[data-theme="dark"] .formula { color: #a7f3d0; }
