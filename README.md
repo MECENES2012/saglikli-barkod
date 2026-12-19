@@ -92,22 +92,37 @@ saglikli-barkod/
 ├── css/style.css         # Stilller
 ├── js/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir
-│   ├── products.js       # 50 ürünlük yerel veri tabanı      ← build_db.py üretir
+│   ├── products.js       # Makaledeki 50 örnek ürün         ← build_db.py üretir
+│   ├── catalog.js        # Geniş katalog (gerçek ürünler)   ← fetch_catalog.py üretir
 │   ├── summary.js        # Kategori özetleri                 ← build_db.py üretir
 │   ├── scoring.js        # Sağlık skoru algoritması (JS)
 │   └── app.js            # Arayüz, kamera, API entegrasyonu
 ├── dev/
 │   ├── build_db.py       # Veri tabanı üretimi + katsayı ayarı
-│   └── dump_scores.py    # Skor dökümü (kontrol aracı)
+│   ├── fetch_catalog.py  # Open Food Facts'ten gerçek ürün çekme
+│   ├── dump_scores.py    # Skor dökümü (kontrol aracı)
+│   └── make_cert.py      # Yerel HTTPS sertifikası
 ├── server.py             # Yerel test sunucusu
 └── README.md
 ```
 
+İki ayrı veri kaynağı vardır:
+
+- **Makale örneklemi (50 ürün)** — `js/products.js`. Bulgular sekmesindeki
+  Tablo 2 karşılaştırmasının temelidir; elle tanımlanmış, sentetik barkodludur.
+- **Geniş katalog (270 ürün)** — 220 gerçek Open Food Facts ürünü
+  (`js/catalog.js`) + yukarıdaki 50 ürün. Gerçek barkodları vardır ve
+  taranınca bulunurlar.
+
+“Ürünler” sekmesindeki **Tümü / Gerçek ürünler / Makale örneklemi** filtresi
+bu ikisini ayırır; makale ürünlerinin yanında `Makale` rozeti görünür.
+
 Veri tabanını yeniden üretmek için:
 
 ```bash
-python dev/build_db.py
-python dev/dump_scores.py   # tüm ürünlerin skorunu listeler
+python dev/build_db.py        # makaledeki 50 ürün + katsayılar
+python dev/fetch_catalog.py   # Open Food Facts'ten gerçek ürünler (internet gerekir)
+python dev/dump_scores.py     # tüm ürünlerin skorunu listeler
 ```
 
 ---

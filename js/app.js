@@ -6,11 +6,46 @@
   "use strict";
 
   var CFG = window.SCORE_CONFIG;
-  var LOCAL = window.LOCAL_PRODUCTS || [];
+  var PAPER = window.LOCAL_PRODUCTS || [];      // makaledeki 50 örnek ürün
   var S = window.Scorer;
+
+  /* Geniş katalog: Open Food Facts'ten çekilen gerçek ürünler (dev/fetch_catalog.py)
+     Makaledeki 50 ürün AYRI durur; ikisi birleştirilip tek arama havuzu oluşur. */
+  var CATALOG = (window.CATALOG_PRODUCTS || []).map(toModel);
+  var POOL = PAPER.concat(CATALOG.filter(function (c) {
+    return !PAPER.some(function (p) { return p.barcode === c.barcode; });
+  }));
+  var LOCAL = POOL;   // geriye uyumluluk: eski çağrılar havuzu kullanır
+
+  function toModel(p) {
+    var prod = {
+      barcode: p.code,
+      name: p.name,
+      brand: p.brand,
+      category: p.category,
+      quantity: p.quantity,
+      origin: "catalog",
+      per100: {
+        energy: p.kcal,
+        fat: p.fat,
+        satFat: p.satFat,
+        sugar: p.sugar,
+        salt: p.salt,
+        fiber: p.fiber,
+        protein: p.protein
+      }
+    };
+    prod.score = S.score(prod);
+    prod.components = S.components(prod);
+    return prod;
+  }
   var CIRC = 2 * Math.PI * 52;   // skor halkasının çevresi (r=52)
 
   var $ = function (id) { return document.getElementById(id); };
+
+  /* Sekme değişiminde sayfa başa kaydırılır; ancak bir sonuç açılıyorsa
+     bu kaydırma iptal edilir ki revealResult ile çakışmasın. */
+  var pendingReveal = false;
 
   /* ---------------- Genel yardımcılar ---------------- */
 
@@ -56,7 +91,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".panel"), function (p) {
         p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab);
       });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (!pendingReveal) window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
 
@@ -234,6 +269,7 @@
           "<strong>yerel veri tabanından</strong> yapıldı.", "info");
       }
       renderResult(res.product, res.source);
+      revealResult();
     });
   }
 
@@ -329,7 +365,9 @@
         '<div class="src-badge' + (source === "off" ? "" : " local") + '">' +
           '<span class="dot"></span>' +
           (source === "off" ? "Kaynak: Open Food Facts açık veri tabanı"
-                            : "Kaynak: Yerel bulut veri tabanı (örnek veri seti)") +
+            : p.origin === "catalog"
+              ? "Kaynak: Open Food Facts — yerel kopya (çevrimdışı da çalışır)"
+                            : "Kaynak: Yerel bulut veri tabanı (makale örneklemi)") +
         "</div>" +
         '<div class="result-body">' +
           '<h2 class="product-name">' + esc(p.name) + "</h2>" +
@@ -386,9 +424,10 @@
         var prod = localFind(code);
         if (prod) {
           $("barcodeInput").value = code;
+          hideAnalyzeBtn();
           renderResult(prod, "local");
           showAlert("Alternatif ürün yerel veri tabanından analiz edildi.", "info");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          revealResult();
         }
       });
     });
@@ -441,6 +480,35 @@
     return "Kamera erişimi sağlanamadı" + (n ? " (" + esc(n) + ")" : "") + ".";
   }
 
+  /* Elle girişte "Analiz Et" tuşu yalnızca sayı yazılmaya başlandığında görünür.
+     Tarama, örnek çip veya listeden seçimde analiz otomatik olduğundan tuş gizlenir. */
+  function syncAnalyzeBtn() {
+    var v = $("barcodeInput").value;
+    $("btnAnalyze").classList.toggle("hidden", v.length === 0);
+  }
+
+  function hideAnalyzeBtn() {
+    $("btnAnalyze").classList.add("hidden");
+  }
+
+  /* Sonucu ekranda aç: kamera akışındayken kullanıcı aşağıda kalmış olabilir */
+  function revealResult() {
+    var el = $("result");
+    if (!el || !el.firstChild) { pendingReveal = false; return; }
+    pendingReveal = true;
+    // rAF arka plandaki sekmede tetiklenmeyebilir; setTimeout her koşulda çalışır
+    setTimeout(function () {
+      pendingReveal = false;
+      var y = Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 12);
+      if (Math.abs(window.pageYOffset - y) < 8) return;
+      window.scrollTo({ top: y, behavior: "smooth" });
+      // Sekme arka plandaysa animasyon uygulanmayabilir -> kısa süre sonra zorla
+      setTimeout(function () {
+        if (Math.abs(window.pageYOffset - y) > 8) window.scrollTo(0, y);
+      }, 450);
+    }, 60);
+  }
+
   function handleDetected(code) {
     var now = Date.now();
     if (!code) return;
@@ -448,7 +516,8 @@
     lastDetect = { code: code, time: now };
     setStatus("Barkod bulundu: " + code);
     $("barcodeInput").value = code;
-    analyze(code);
+    hideAnalyzeBtn();          // taramada tuşa basmaya gerek yok
+    analyze(code);             // sonuç gelince otomatik açılır
   }
 
   function scanLoop() {
@@ -609,20 +678,51 @@
     });
   }
 
+  var activeSource = "all";
+
+  function renderSourceChips() {
+    var nPaper = PAPER.length, nCat = CATALOG.length;
+    var items = [
+      { key: "all", label: "Tümü (" + (nPaper + nCat) + ")" },
+      { key: "catalog", label: "Gerçek ürünler (" + nCat + ")" },
+      { key: "paper", label: "Makale örneklemi (" + nPaper + ")" }
+    ];
+    var wrap = $("sourceChips");
+    wrap.innerHTML = items.map(function (it) {
+      return '<button class="chip' + (it.key === activeSource ? " active" : "") +
+        '" data-src="' + it.key + '">' + esc(it.label) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        activeSource = c.dataset.src;
+        renderSourceChips();
+        renderList();
+      });
+    });
+  }
+
   function renderList() {
     var q = ($("searchInput").value || "").toLowerCase().trim();
     var items = LOCAL.filter(function (p) {
       if (activeCat !== "all" && p.category !== activeCat) return false;
+      if (activeSource === "catalog" && p.origin !== "catalog") return false;
+      if (activeSource === "paper" && p.origin === "catalog") return false;
       if (!q) return true;
       return (p.name + " " + p.brand + " " + p.barcode).toLowerCase().indexOf(q) !== -1;
     }).map(function (p) {
       return { p: p, s: S.score(p) };
     }).sort(function (a, b) { return b.s - a.s; });
 
+    $("listCount").innerHTML = "<strong>" + items.length + "</strong> ürün" +
+      (activeSource === "paper" ? " — makaledeki Tablo 2 örneklemi" :
+       activeSource === "catalog" ? " — Open Food Facts kaynaklı gerçek ürünler" : "");
+
     $("listEmpty").className = items.length ? "empty hidden" : "empty";
     $("productList").innerHTML = items.map(function (x) {
+      var tag = x.p.origin === "catalog" ? "" :
+        ' <span class="tag">Makale</span>';
       return '<button class="list-item" data-code="' + esc(x.p.barcode) + '">' +
-        '<span class="li-main"><span class="li-name">' + esc(x.p.name) + "</span>" +
+        '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + "</span>" +
         '<span class="li-sub">' + esc(x.p.brand) + " • " + esc(catLabel(x.p.category)) +
         " • " + esc(x.p.barcode) + "</span></span>" +
         '<span class="score-pill" style="background:' + S.color(x.s) + '">' +
@@ -633,10 +733,12 @@
       b.addEventListener("click", function () {
         var prod = localFind(b.dataset.code);
         if (!prod) return;
+        pendingReveal = true;   // sekmenin başa kaydırmasını engelle
         document.querySelector('.tab[data-tab="scan"]').click();
         $("barcodeInput").value = prod.barcode;
+        hideAnalyzeBtn();
         renderResult(prod, "local");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        revealResult();
       });
     });
   }
@@ -762,6 +864,7 @@
     Array.prototype.forEach.call(wrap.querySelectorAll(".sample-chip"), function (c) {
       c.addEventListener("click", function () {
         $("barcodeInput").value = c.dataset.code;
+        hideAnalyzeBtn();
         analyze(c.dataset.code);
       });
     });
@@ -778,10 +881,11 @@
   $("btnTorch").addEventListener("click", tryTorch);
   $("btnAnalyze").addEventListener("click", function () { analyze($("barcodeInput").value); });
   $("barcodeInput").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") analyze($("barcodeInput").value);
+    if (e.key === "Enter") { hideAnalyzeBtn(); analyze($("barcodeInput").value); }
   });
   $("barcodeInput").addEventListener("input", function (e) {
     e.target.value = e.target.value.replace(/\D/g, "").slice(0, 13);
+    syncAnalyzeBtn();
   });
   $("searchInput").addEventListener("input", renderList);
 
@@ -789,6 +893,7 @@
 
   renderSamples();
   renderChips();
+  renderSourceChips();
   renderList();
   renderFindings();
   renderAlgo();
