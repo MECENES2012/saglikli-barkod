@@ -46,6 +46,7 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
 | **Ürün kataloğu** | Open Food Facts’ten çekilen **yüzlerce gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
 | **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma — simgeli, ekranın altında sabit |
+| **Açık / koyu mod** | Sağ üstteki ay-güneş düğmesiyle geçiş; sistem tercihini izler, seçim tarayıcıda saklanır. Tema mavi tonlarına dayanır |
 | **Sepet ve satın alma** | Analiz edilen ürüne **“Satın Al”** ile sepete ekleme; sepette adet artırma–azaltma, ürün çıkarma ve **toplam kalori, yağ, doymuş yağ, şeker, tuz, lif, protein + ortalama skor** özeti (tarayıcıda saklanır) |
 | **Bulgular** | Makale Tablo 2 ile uygulamanın kendi hesapladığı kategori ortalamaları yan yana |
 
@@ -112,7 +113,7 @@ saglikli-barkod/
 
 - **Makale örneklemi (50 ürün)** — `js/products.js`. Bulgular sekmesindeki
   Tablo 2 karşılaştırmasının temelidir; elle tanımlanmış, sentetik barkodludur.
-- **Geniş katalog (270 ürün)** — 220 gerçek Open Food Facts ürünü
+- **Geniş katalog (871 ürün)** — 821 gerçek Open Food Facts ürünü
   (`js/catalog.js`) + yukarıdaki 50 ürün. Gerçek barkodları vardır ve
   taranınca bulunurlar.
 
