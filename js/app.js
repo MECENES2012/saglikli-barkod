@@ -1486,23 +1486,77 @@
   }
 
   function openGoogleModal() {
+    renderAccountList();
+    $("gModal").classList.remove("hidden");
+  }
+
+  /* Kayıtlı özel hesaplar (Hesap ekle ile eklenenler) */
+  var ACCOUNTS_KEY = "saglikli_barkod_accounts";
+  function loadExtraAccounts() {
+    try {
+      var a = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveExtraAccounts(list) {
+    try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
+  }
+
+  function accountRow(a, i) {
+    return '<button class="grow" type="button" data-i="' + i + '">' +
+      '<span class="gav">' + esc((a.name || "?").charAt(0)) + "</span>" +
+      '<span class="gmeta"><strong>' + esc(a.name) + "</strong><span>" +
+      esc(a.email) + "</span></span></button>";
+  }
+
+  function renderAccountList() {
     var list = $("gList");
-    list.innerHTML = DEMO_ACCOUNTS.map(function (a, i) {
-      return '<button class="grow" type="button" data-i="' + i + '">' +
-        '<span class="gav">' + esc(a.name.charAt(0)) + "</span>" +
-        '<span class="gmeta"><strong>' + esc(a.name) + "</strong><span>" +
-        esc(a.email) + "</span></span></button>";
-    }).join("");
-    Array.prototype.forEach.call(list.querySelectorAll(".grow"), function (b) {
+    var all = DEMO_ACCOUNTS.concat(loadExtraAccounts());
+    list.innerHTML = all.map(accountRow).join("") +
+      '<button class="grow grow-add" type="button" id="gAdd">' +
+      '<span class="gav gav-add">＋</span>' +
+      '<span class="gmeta"><strong>Hesap ekle</strong>' +
+      "<span>Başka bir hesapla giriş yapın</span></span></button>";
+
+    Array.prototype.forEach.call(list.querySelectorAll(".grow[data-i]"), function (b) {
       b.addEventListener("click", function () {
-        var a = DEMO_ACCOUNTS[+b.dataset.i];
+        var a = all[+b.dataset.i];
         b.classList.add("loading");
         b.querySelector(".gmeta").innerHTML =
           "<strong>Giriş yapılıyor…</strong><span>" + esc(a.email) + "</span>";
         setTimeout(function () { signIn(a); }, 700);
       });
     });
-    $("gModal").classList.remove("hidden");
+    $("gAdd").addEventListener("click", renderAddForm);
+  }
+
+  function renderAddForm() {
+    var list = $("gList");
+    list.innerHTML =
+      '<form class="gform" id="gForm" novalidate>' +
+      '<label>Ad Soyad<input id="gName" type="text" autocomplete="name" placeholder="Adınız Soyadınız" required></label>' +
+      "<label>E-posta<input id=\"gMail\" type=\"email\" autocomplete=\"email\" placeholder=\"ornek@gmail.com\" required></label>" +
+      '<p class="gerr hidden" id="gErr">Lütfen ad ve geçerli bir e-posta girin.</p>' +
+      '<div class="gform-actions">' +
+      '<button class="btn ghost" type="button" id="gBack">Geri</button>' +
+      '<button class="btn primary" type="submit">Giriş yap</button>' +
+      "</div></form>";
+    $("gBack").addEventListener("click", renderAccountList);
+    $("gForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = ($("gName").value || "").trim();
+      var mail = ($("gMail").value || "").trim();
+      if (name.length < 2 || mail.indexOf("@") < 1 || mail.indexOf(".") < 3) {
+        $("gErr").classList.remove("hidden");
+        return;
+      }
+      var extra = loadExtraAccounts();
+      var acc = { name: name, email: mail };
+      var exists = extra.some(function (a) { return a.email === mail; });
+      if (!exists) { extra.push(acc); saveExtraAccounts(extra); }
+      signIn(acc);
+    });
+    $("gName").focus();
   }
 
   function signIn(a) {
