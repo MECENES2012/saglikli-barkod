@@ -92,6 +92,10 @@
       Array.prototype.forEach.call(document.querySelectorAll(".panel"), function (p) {
         p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab);
       });
+      // Tara sekmesine gelince kamera otomatik (yeniden) başlatılır
+      if (btn.dataset.tab === "scan" && typeof autoStartCamera === "function") {
+        autoStartCamera();
+      }
       if (!pendingReveal) window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
@@ -382,6 +386,8 @@
     badge.textContent = units > 99 ? "99+" : String(units);
     badge.classList.toggle("hidden", units === 0);
     $("cartCount").textContent = units + " ürün (" + CART.length + " çeşit)";
+    var greet = $("cartGreet");
+    if (greet) greet.textContent = USER ? " • Merhaba, " + USER.name.split(" ")[0] : "";
 
     var empty = CART.length === 0;
     $("cartSummary").classList.toggle("hidden", empty);
@@ -735,15 +741,26 @@
     }
     videoElement().srcObject = null;
     torchOn = false;
+    if (camTimer) { clearTimeout(camTimer); camTimer = null; }
     $("scanner").classList.add("off");
     $("btnCamera").textContent = "Kamerayı Başlat";
     $("btnStop").classList.add("hidden");
     $("btnTorch").classList.add("hidden");
     $("btnTorch").textContent = "Fener";
-    setStatus("Kamera kapalı — “Kamerayı Başlat” ile barkod okutun");
+    setStatus("Kamera durduruldu — Tara sekmesine dönünce otomatik yeniden başlar");
   }
 
   var torchOn = false;
+  var camTimer = null;   // kamera hiç başlamazsa elle girişe yönlendirme sayacı
+
+  /* Elle giriş kartını aç (kamera kullanılamıyorsa otomatik) */
+  function openManual() {
+    var card = $("manualCard");
+    if (card && card.classList.contains("hidden")) {
+      card.classList.remove("hidden");
+      $("btnManual").textContent = "Gizle";
+    }
+  }
 
   function tryTorch() {
     if (!stream) return;
@@ -757,10 +774,11 @@
   }
 
   function startCamera() {
-    if (stream) { stopCamera(); return; }
+    if (stream) { stopCamera(); return; }   // düğme: açıksa kapatır
 
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       renderDiagnostics('<span class="bad">kamera bu sayfada açılamaz</span>');
+      openManual();
       showAlert("<strong>Kamera yalnızca güvenli bağlamda çalışır.</strong><br>" +
         "Şu anki adres: <code>" + esc(location.protocol + "//" + location.host) + "</code><br>" +
         "• Bilgisayarda: <code>http://localhost:8000</code> kullanın.<br>" +
@@ -774,9 +792,19 @@
     setStatus("Kamera başlatılıyor…");
     renderDiagnostics();
 
+    // 8 sn içinde açılmazsa elle giriş kartını otomatik göster
+    if (camTimer) clearTimeout(camTimer);
+    camTimer = setTimeout(function () {
+      if (!stream) {
+        setStatus("Kamera başlatılamadı — barkodu elle girebilirsiniz");
+        openManual();
+      }
+    }, 8000);
+
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }
     }).then(function (s) {
+      if (camTimer) { clearTimeout(camTimer); camTimer = null; }
       stream = s;
       var v = videoElement();
       v.srcObject = s;
@@ -804,7 +832,9 @@
         if (ok) startZXing(); else failEngine();
       });
     }).catch(function (err) {
-      setStatus("Kamera açılamadı");
+      if (camTimer) { clearTimeout(camTimer); camTimer = null; }
+      setStatus("Kamera açılamadı — barkodu elle girebilirsiniz");
+      openManual();
       showAlert(cameraErrorText(err) +
         "<br><br>Bu arada barkodu elle girebilir ya da “Ürünler” sekmesinden örnek bir ürün seçebilirsiniz.");
       renderDiagnostics('<span class="bad">hata: ' + esc((err && err.name) || "bilinmiyor") + "</span>");
@@ -853,6 +883,90 @@
 
   var activeCat = "all";
 
+  /* Alt kategoriler — ana kategori içinde ürün adına göre anahtar kelime
+     eşleşmesi (TR/EN/FR). Sıra önemlidir: ilk eşleşen alt kategori alınır. */
+  var SUBCATS = {
+    sut: [
+      { key: "peynir",   label: "Peynir",          w: ["cheese","fromage","peynir","cheddar","mozzarella","emmental","gouda","feta","brie","halloumi","kasar","ricotta","parmesan","gruyere","camembert","mascarpone","roquefort","edam","bleu"] },
+      { key: "yogurt",   label: "Yoğurt",          w: ["yogurt","yaourt","greek","suzme","strained","skyr","labne","labneh"] },
+      { key: "ayran",    label: "Ayran & Kefir",   w: ["ayran","kefir","leben","buttermilk","raibi","viili"] },
+      { key: "tereyagi", label: "Tereyağı & Krema", w: ["butter","beurre","tereya","margarine","cream","creme","krem"] },
+      { key: "suticecek", label: "Süt İçecek",     w: ["shake","milk drink","chocolate milk","cikolatali sut","icilek sut"] },
+      { key: "sut",      label: "Süt",             w: ["milk","lait","sut","uht","whole","demi","entier","pasteurise","fresh milk","leben"] }
+    ],
+    tahil: [
+      { key: "makarna",  label: "Makarna",         w: ["pasta","nouille","noodle","makarna","spaghetti","penne","fusilli","lasagne","lasagna","ramen","vermicelli","tortellini","ravioli","shirataki","tagliatelle"] },
+      { key: "ekmek",    label: "Ekmek",           w: ["bread","pain","ekmek","toast","baguette","brioche","sourdough","pita","naan","simit","pretzel"] },
+      { key: "gevrek",   label: "Kahvaltılık Gevrek", w: ["cereal","cereale","gevrek","flake","flocon","granola","musli","muesli","porridge","yulaf","oat","avoine"] },
+      { key: "un",       label: "Un & İrmik",      w: ["flour","farine","semolina","irmik","buckwheat","sarrasin","starch"] },
+      { key: "mekan",    label: "Hazır Yemek",     w: ["ravioli","soupe","soup","ready meal","prepared"] }
+    ],
+    atistirmalik: [
+      { key: "cikolata", label: "Çikolata",        w: ["chocolat","cikolata","cocoa","cacao","praline","ganache"] },
+      { key: "cips",     label: "Cips & Kraker",   w: ["chip","crisp","cips","kraker","cracker","saltine","popcorn","tortilla","nacho"] },
+      { key: "biskuvi",  label: "Bisküvi & Kek",   w: ["biscuit","biskuvi","cookie","cake","kek","waffle","wafer","gaufrette","gateau","shortbread","sable","meringue","muffin","brownie","pudding"] },
+      { key: "seker",    label: "Şeker & Sakız",   w: ["candy","bonbon","pastille","gummy","gum","chew","haribo","dragee","jelly","lolipop","lollipop"] },
+      { key: "kuruyemis", label: "Kuruyemiş",      w: ["nut","amande","almond","cashew","fındik","ceviz","badem","peanut","pistache","hazelnut","walnut","graine","seed","raisin"] },
+      { key: "bar",      label: "Bar & Snack",     w: ["cereal bar","energy bar","snack bar","protein bar","fruit bar"] }
+    ],
+    icecek: [
+      { key: "kola",     label: "Kola & Gazoz",    w: ["coca","cola","pepsi","sprite","fanta","gazoz","soda","tonic","schweppes","7up","mirinda","sparkling","gazeuse","gaseuse","limonata","lemonade","orangina","ginger"] },
+      { key: "enerji",   label: "Enerji & Spor",   w: ["red bull","energy","monster","powerade","gatorade","isotonic","electrolyte","predator"] },
+      { key: "caykahve", label: "Çay & Kahve",     w: ["tea","cay","coffee","cafe","kahve","infus","infusion","espresso","earl"] },
+      { key: "meyvesuyu", label: "Meyve Suyu",     w: ["juice","jus","nectar","meyve suyu","naranja","zumo","pomme","orange","apple"] },
+      { key: "suticecek", label: "Süt İçecek",     w: ["milk","lait","shake","yogurt drink"] },
+      { key: "su",       label: "Su",              w: ["water","eau","mineral"] }
+    ],
+    sos: [
+      { key: "ketcap",   label: "Ketçap & Hardal", w: ["ketchup","ketcap","mustard","moutarde","hardal"] },
+      { key: "mayonez",  label: "Mayonez",         w: ["mayo","mayonnaise","mayonez"] },
+      { key: "domates",  label: "Domates Sosu",    w: ["tomato","tomate","domates","arrabbiata","basilico","marinara","pastasaus","pizza","provencale","frito","coulis","tomacouli"] },
+      { key: "soya",     label: "Soya & Et Sosu",  w: ["soy","soja","worcester","viandox","maggi","bouillon"] },
+      { key: "zeytin",   label: "Zeytin & Turşu",  w: ["olive","zeytin","pickl","tursu","cornichon"] },
+      { key: "corba",    label: "Çorba",           w: ["soup","soupe","corba"] },
+      { key: "konserve", label: "Konserve",        w: ["conserva","konserve","canned","thon","tuna","maize","haricot","lentil"] }
+    ]
+  };
+
+  /* Ürünü alt kategorisine eşle (ascii + küçük harfe çevirerek) */
+  var subCache = {};
+  function ascii(s) {
+    return (s || "").toLowerCase()
+      .replace(/ı/g, "i").replace(/İ/g, "i")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function subOf(p) {
+    if (subCache[p.barcode] !== undefined) return subCache[p.barcode];
+    var defs = SUBCATS[p.category] || [];
+    var name = ascii(p.name + " " + p.brand);
+    var out = "";
+    for (var i = 0; i < defs.length && !out; i++) {
+      var ws = defs[i].w;
+      for (var j = 0; j < ws.length; j++) {
+        var kw = ascii(ws[j]);
+        if (!kw) continue;
+        var re = new RegExp("(^|[^a-z0-9])" + kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?([^a-z0-9]|$)");
+        if (re.test(name)) { out = defs[i].key; break; }
+      }
+    }
+    subCache[p.barcode] = out || "diger";
+    return subCache[p.barcode];
+  }
+  function subLabel(cat, key) {
+    var defs = SUBCATS[cat] || [];
+    for (var i = 0; i < defs.length; i++) if (defs[i].key === key) return defs[i].label;
+    // "Tümü" kategorisinde: tüm kategorilerde ara
+    var cats = Object.keys(SUBCATS);
+    for (var c = 0; c < cats.length; c++) {
+      var ds = SUBCATS[cats[c]];
+      for (var j = 0; j < ds.length; j++) if (ds[j].key === key) return ds[j].label;
+    }
+    return "Diğer";
+  }
+
+  var activeSub = "all";
+  var activeSort = "score";
+
   function renderChips() {
     var wrap = $("categoryChips");
     var items = [{ key: "all", label: "Tümü" }].concat(
@@ -864,10 +978,137 @@
       return '<button class="chip' + (it.key === activeCat ? " active" : "") +
         '" data-cat="' + it.key + '">' + esc(it.label) + "</button>";
     }).join("");
+    // Küçük düğmenin yazısı seçili kategoriyi gösterir
+    var lbl = $("catToggleLabel");
+    if (lbl) lbl.textContent = "Kategoriler — " +
+      (activeCat === "all" ? "Tümü" : CFG.categories[activeCat]);
     Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
       c.addEventListener("click", function () {
         activeCat = c.dataset.cat;
+        activeSub = "all";      // kategori değişince alt filtre sıfırlanır
         renderChips();
+        collapseCats();         // seçim sonrası liste kısılır
+        renderList();
+      });
+    });
+  }
+
+  /* Kategori çiplerini aç / kapat */
+  function collapseCats() {
+    var wrap = $("categoryChips");
+    if (!wrap) return;
+    wrap.classList.add("hidden");
+    var t = $("btnCatToggle");
+    if (t) t.setAttribute("aria-expanded", "false");
+  }
+
+  /* Alt kategori çipleri — sayılar mevcut filtreye göre hesaplanır */
+  function renderSubChips() {
+    var wrap = $("subChips");
+    if (!wrap) return;
+    var q = ($("searchInput").value || "").toLowerCase().trim();
+    var base = LOCAL.filter(function (p) {
+      if (activeOrigin === "tr" && !isTurkish(p)) return false;
+      if (activeCat !== "all" && p.category !== activeCat) return false;
+      if (activeSource === "catalog" && p.origin !== "catalog") return false;
+      if (activeSource === "paper" && p.origin === "catalog") return false;
+      if (!q) return true;
+      return (p.name + " " + p.brand + " " + p.barcode).toLowerCase().indexOf(q) !== -1;
+    });
+
+    // sayım: anahtar → adet
+    var counts = { all: base.length }, order = [];
+    base.forEach(function (p) {
+      var k = subOf(p);
+      if (counts[k] === undefined) { counts[k] = 0; order.push(k); }
+      counts[k]++;
+    });
+    // kategori tanımlı sırayı koru, sonra "Diğer"
+    var defs = [];
+    if (activeCat !== "all") {
+      defs = SUBCATS[activeCat] || [];
+    } else {
+      // Tümü seçiliyken tüm kategorilerin alt başlıkları birleşir (tekrarsız)
+      var seen = {};
+      Object.keys(SUBCATS).forEach(function (c) {
+        SUBCATS[c].forEach(function (d) {
+          if (!seen[d.key]) { seen[d.key] = 1; defs.push(d); }
+        });
+      });
+    }
+    var keys = defs.map(function (d) { return d.key; }).filter(function (k, i, arr) {
+      return counts[k] !== undefined && arr.indexOf(k) === i;
+    }).concat(order.filter(function (k) {
+      return k === "diger" && counts[k] !== undefined;
+    }));
+    if (activeSub !== "all" && counts[activeSub] === undefined) activeSub = "all";
+
+    var items = [{ key: "all", label: "Tümü", n: counts.all }]
+      .concat(keys.map(function (k) {
+        return { key: k, label: subLabel(activeCat, k), n: counts[k] };
+      }));
+
+    wrap.innerHTML = items.map(function (it) {
+      return '<button class="chip' + (it.key === activeSub ? " active" : "") +
+        '" data-sub="' + it.key + '">' + esc(it.label) +
+        '<span class="chip-n">' + it.n + "</span></button>";
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        activeSub = c.dataset.sub;
+        renderList();
+      });
+    });
+  }
+
+  /* Sıralama çipleri */
+  var SORTS = [
+    { key: "score", label: "Skor ↓" },
+    { key: "score-asc", label: "Skor ↑" },
+    { key: "az", label: "A → Z" }
+  ];
+  function renderSortChips() {
+    var wrap = $("sortChips");
+    if (!wrap) return;
+    wrap.innerHTML = SORTS.map(function (it) {
+      return '<button class="chip' + (it.key === activeSort ? " active" : "") +
+        '" data-sort="' + it.key + '">' + esc(it.label) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        activeSort = c.dataset.sort;
+        renderSortChips();
+        renderList();
+      });
+    });
+  }
+
+  /* Menşe filtresi — varsayılan: yalnızca Türk markaları (869 barkod veya
+     Türkçeye özgü karakter içeren marka adı) */
+  function isTurkish(p) {
+    if (!p) return false;
+    if (String(p.barcode || "").indexOf("869") === 0) return true;
+    var b = String(p.brand || "") + " " + String(p.name || "");
+    return /[şı̇ığİŞĞ]/.test(b) || /Türk|Turkiye|Türkiye/i.test(b);
+  }
+  var activeOrigin = "tr";   // "tr" | "all"
+
+  function renderOriginChips() {
+    var wrap = $("originChips");
+    if (!wrap) return;
+    var nTr = 0, nAll = LOCAL.length;
+    LOCAL.forEach(function (p) { if (isTurkish(p)) nTr++; });
+    var items = [
+      { key: "tr", label: "🇹🇷 Türk markaları (" + nTr + ")" },
+      { key: "all", label: "Tüm ürünler (" + nAll + ")" }
+    ];
+    wrap.innerHTML = items.map(function (it) {
+      return '<button class="chip' + (it.key === activeOrigin ? " active" : "") +
+        '" data-origin="' + it.key + '">' + esc(it.label) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll(".chip"), function (c) {
+      c.addEventListener("click", function () {
+        activeOrigin = c.dataset.origin;
         renderList();
       });
     });
@@ -899,16 +1140,34 @@
   function renderList() {
     var q = ($("searchInput").value || "").toLowerCase().trim();
     var items = LOCAL.filter(function (p) {
+      if (activeOrigin === "tr" && !isTurkish(p)) return false;
       if (activeCat !== "all" && p.category !== activeCat) return false;
+      if (activeSub !== "all" && subOf(p) !== activeSub) return false;
       if (activeSource === "catalog" && p.origin !== "catalog") return false;
       if (activeSource === "paper" && p.origin === "catalog") return false;
       if (!q) return true;
       return (p.name + " " + p.brand + " " + p.barcode).toLowerCase().indexOf(q) !== -1;
     }).map(function (p) {
       return { p: p, s: S.score(p) };
-    }).sort(function (a, b) { return b.s - a.s; });
+    });
+
+    if (activeSort === "az") {
+      items.sort(function (a, b) {
+        return a.p.name.localeCompare(b.p.name, "tr");
+      });
+    } else if (activeSort === "score-asc") {
+      items.sort(function (a, b) { return a.s - b.s; });
+    } else {
+      items.sort(function (a, b) { return b.s - a.s; });
+    }
+
+    renderSubChips();
+    renderOriginChips();
 
     $("listCount").innerHTML = "<strong>" + items.length + "</strong> ürün" +
+      (activeOrigin === "tr" ? " — 🇹🇷 Türk markaları" : "") +
+      (activeCat !== "all" ? " — " + esc(catLabel(activeCat)) : "") +
+      (activeSub !== "all" ? " › " + esc(subLabel(activeCat, activeSub)) : "") +
       (activeSource === "paper" ? " — makaledeki Tablo 2 örneklemi" :
        activeSource === "catalog" ? " — Open Food Facts kaynaklı gerçek ürünler" : "");
 
@@ -916,16 +1175,22 @@
     $("productList").innerHTML = items.map(function (x) {
       var tag = x.p.origin === "catalog" ? "" :
         ' <span class="tag">Makale</span>';
-      return '<button class="list-item" data-code="' + esc(x.p.barcode) + '">' +
+      return '<div class="list-item" data-code="' + esc(x.p.barcode) + '">' +
+        '<button class="li-open" type="button">' +
         '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + "</span>" +
         '<span class="li-sub">' + esc(x.p.brand) + " • " + esc(catLabel(x.p.category)) +
         " • " + esc(x.p.barcode) + "</span></span>" +
         '<span class="score-pill" style="background:' + S.color(x.s) + '">' +
-        fmt(x.s, 0) + "</span></button>";
+        fmt(x.s, 0) + "</span></button>" +
+        '<button class="li-add" type="button" data-add="' + esc(x.p.barcode) +
+        '" title="Sepete Ekle" aria-label="' + esc(x.p.name) + ' — sepete ekle">＋</button>' +
+        "</div>";
     }).join("");
 
     Array.prototype.forEach.call($("productList").querySelectorAll(".list-item"), function (b) {
-      b.addEventListener("click", function () {
+      var openBtn = b.querySelector(".li-open");
+      var addBtn = b.querySelector(".li-add");
+      if (openBtn) openBtn.addEventListener("click", function () {
         var prod = localFind(b.dataset.code);
         if (!prod) return;
         pendingReveal = true;   // sekmenin başa kaydırmasını engelle
@@ -934,6 +1199,18 @@
         hideAnalyzeBtn();
         renderResult(prod, "local");
         revealResult();
+      });
+      if (addBtn) addBtn.addEventListener("click", function () {
+        var prod = localFind(b.dataset.code);
+        if (!prod) return;
+        addToCart(prod, false);              // sepete ekle, sekmeyi değiştirme
+        addBtn.classList.add("added");
+        addBtn.textContent = "✓";
+        showAlert(esc(prod.name) + " sepete eklendi.", "info");
+        setTimeout(function () {
+          addBtn.classList.remove("added");
+          addBtn.textContent = "＋";
+        }, 1100);
       });
     });
   }
@@ -1072,9 +1349,39 @@
 
   /* ---------------- Olay bağlamaları ---------------- */
 
+  /* Kamera otomatik başlatılır: “Kamerayı Başlat” düğmesi yoktur.
+     Sayfa açılışında ve Tara sekmesine her dönüştede kamera çalışır. */
+  function autoStartCamera() {
+    if (stream) return;
+    var scanTab = document.querySelector('.tab[data-tab="scan"]');
+    if (scanTab && !scanTab.classList.contains("active")) return;
+    startCamera();
+  }
+  function scheduleAutoStart() {
+    // Açılış ekranı (splash) kaybolduktan hemen sonra başlat
+    setTimeout(autoStartCamera, 1400);
+  }
+
   $("btnCamera").addEventListener("click", startCamera);
   $("btnStop").addEventListener("click", stopCamera);
   $("btnTorch").addEventListener("click", tryTorch);
+  $("btnManual").addEventListener("click", function () {
+    var card = $("manualCard");
+    var willOpen = card.classList.contains("hidden");
+    card.classList.toggle("hidden", !willOpen);
+    $("btnManual").textContent = willOpen ? "Gizle" : "Barkodu Elle Gir";
+    if (willOpen) $("barcodeInput").focus();
+  });
+  $("btnCatToggle").addEventListener("click", function () {
+    var wrap = $("categoryChips");
+    var open = wrap.classList.toggle("hidden") === false;
+    $("btnCatToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  if (document.readyState === "complete") scheduleAutoStart();
+  else window.addEventListener("load", scheduleAutoStart);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) autoStartCamera();   // sekmeye dönünce
+  });
   $("btnAnalyze").addEventListener("click", function () { analyze($("barcodeInput").value); });
   $("barcodeInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { hideAnalyzeBtn(); analyze($("barcodeInput").value); }
@@ -1118,16 +1425,119 @@
   });
   applyTheme(currentTheme(), false);   // meta rengini temayla eşitle
 
+  /* ---------------- Google ile giriş (demo) ---------------- */
+
+  var USER_KEY = "saglikli_barkod_user";
+  var DEMO_ACCOUNTS = [
+    { name: "Deniz Kaya",   email: "deniz.kaya@gmail.com" },
+    { name: "Elif Şahin",   email: "elif.sahin@gmail.com" },
+    { name: "Demo Kullanıcı", email: "demo.kullanici@gmail.com" }
+  ];
+  var GOOGLE_G =
+    '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    "</svg>";
+
+  var USER = null;
+  try { USER = JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch (e) { USER = null; }
+
+  function closeAuthMenu() {
+    var m = $("authMenu");
+    if (m) m.classList.add("hidden");
+  }
+
+  function renderAuth() {
+    var box = $("authBox");
+    if (!box) return;
+    if (USER) {
+      box.innerHTML =
+        '<div class="auth-wrap">' +
+        '<button class="auth-user" id="btnAuthMenu" type="button" aria-haspopup="true" aria-expanded="false">' +
+        '<span class="avatar">' + esc((USER.name || "?").charAt(0)) + "</span>" +
+        '<span class="auth-name">' + esc(USER.name) + "</span></button>" +
+        '<div class="auth-menu hidden" id="authMenu">' +
+        '<div class="auth-info"><strong>' + esc(USER.name) + "</strong><span>" +
+        esc(USER.email) + "</span></div>" +
+        '<button class="auth-out" id="btnSignOut" type="button">Çıkış yap</button>' +
+        "</div></div>";
+      $("btnAuthMenu").addEventListener("click", function (e) {
+        e.stopPropagation();
+        var m = $("authMenu");
+        m.classList.toggle("hidden");
+        $("btnAuthMenu").setAttribute("aria-expanded", m.classList.contains("hidden") ? "false" : "true");
+      });
+      $("btnSignOut").addEventListener("click", function () {
+        USER = null;
+        try { localStorage.removeItem(USER_KEY); } catch (e) { /* yoksay */ }
+        renderAuth();
+        renderCart();
+        showAlert("Çıkış yapıldı.", "info");
+      });
+    } else {
+      box.innerHTML =
+        '<button class="gbtn" id="btnGoogle" type="button">' + GOOGLE_G +
+        "<span>Google ile Giriş</span></button>";
+      $("btnGoogle").addEventListener("click", openGoogleModal);
+    }
+    renderCart();
+  }
+
+  function openGoogleModal() {
+    var list = $("gList");
+    list.innerHTML = DEMO_ACCOUNTS.map(function (a, i) {
+      return '<button class="grow" type="button" data-i="' + i + '">' +
+        '<span class="gav">' + esc(a.name.charAt(0)) + "</span>" +
+        '<span class="gmeta"><strong>' + esc(a.name) + "</strong><span>" +
+        esc(a.email) + "</span></span></button>";
+    }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll(".grow"), function (b) {
+      b.addEventListener("click", function () {
+        var a = DEMO_ACCOUNTS[+b.dataset.i];
+        b.classList.add("loading");
+        b.querySelector(".gmeta").innerHTML =
+          "<strong>Giriş yapılıyor…</strong><span>" + esc(a.email) + "</span>";
+        setTimeout(function () { signIn(a); }, 700);
+      });
+    });
+    $("gModal").classList.remove("hidden");
+  }
+
+  function signIn(a) {
+    USER = { name: a.name, email: a.email };
+    try { localStorage.setItem(USER_KEY, JSON.stringify(USER)); } catch (e) { /* yoksay */ }
+    $("gModal").classList.add("hidden");
+    renderAuth();
+    showAlert("Hoş geldin, <strong>" + esc(a.name) + "</strong> — Google hesabıyla giriş yapıldı.", "info");
+  }
+
+  $("gCancel").addEventListener("click", function () { $("gModal").classList.add("hidden"); });
+  $("gModal").addEventListener("click", function (e) {
+    if (e.target === $("gModal")) $("gModal").classList.add("hidden");
+  });
+  document.addEventListener("click", closeAuthMenu);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      $("gModal").classList.add("hidden");
+      closeAuthMenu();
+    }
+  });
+
   /* ---------------- Başlat ---------------- */
 
   cartLoad();
   renderSamples();
   renderChips();
+  renderSortChips();
   renderSourceChips();
+  renderOriginChips();
   renderList();
   renderFindings();
   renderAlgo();
   renderCart();
+  renderAuth();
 
   // Ortam teşhisi + barkod motoru önyüklemesi (BarcodeDetector yoksa ZXing hazırlansın)
   renderDiagnostics();

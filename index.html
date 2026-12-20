@@ -47,6 +47,7 @@
   </div>
   <div class="header-row">
     <span class="grant-badge">TÜBİTAK 2204-A • Yazılım Alanı</span>
+    <div class="auth" id="authBox"></div>
     <button class="theme-toggle" id="btnTheme" type="button"
             aria-label="Açık ve koyu mod arasında geçiş" title="Açık / Koyu mod">
       <svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none"
@@ -72,16 +73,17 @@
       <video id="video" playsinline muted autoplay></video>
       <div class="scan-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="scan-line" aria-hidden="true"></div>
-      <div class="scan-status" id="scanStatus">Kamera kapalı — “Kamerayı Başlat” ile barkod okutun</div>
+      <div class="scan-status" id="scanStatus">Kamera açılıyor…</div>
     </div>
 
     <div class="actions">
       <button class="btn primary" id="btnCamera">Kamerayı Başlat</button>
       <button class="btn ghost hidden" id="btnTorch">Fener</button>
       <button class="btn ghost hidden" id="btnStop">Durdur</button>
+      <button class="btn ghost" id="btnManual">Barkodu Elle Gir</button>
     </div>
 
-    <div class="manual card">
+    <div class="manual card hidden" id="manualCard">
       <label for="barcodeInput">Barkodu elle girin</label>
       <div class="manual-row">
         <input id="barcodeInput" type="text" inputmode="numeric" autocomplete="off"
@@ -109,7 +111,17 @@
   <section class="panel" id="tab-products" role="tabpanel">
     <div class="card tools">
       <input id="searchInput" type="search" placeholder="Ürün veya marka ara…" autocomplete="off">
-      <div class="chips" id="categoryChips"></div>
+      <button class="cat-toggle" id="btnCatToggle" type="button"
+              aria-expanded="false" aria-controls="categoryChips">
+        <span id="catToggleLabel">Kategoriler — Tümü</span>
+        <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="chips hidden" id="categoryChips"></div>
+      <div class="chips" id="originChips"></div>
+      <div class="chips" id="subChips"></div>
+      <div class="chips" id="sortChips"></div>
       <div class="chips" id="sourceChips"></div>
       <p class="hint" id="listCount"></p>
     </div>
@@ -120,7 +132,7 @@
   <!-- ==================== SEPET ==================== -->
   <section class="panel" id="tab-cart" role="tabpanel">
     <div class="card" id="cartSummary">
-      <h2 class="section-title">Sepetim <span class="tag alt" id="cartCount">0 ürün</span></h2>
+      <h2 class="section-title">Sepetim <span class="tag alt" id="cartCount">0 ürün</span><span class="cart-greet" id="cartGreet"></span></h2>
       <p class="section-sub">Seçtiğiniz ürünlerin toplam besin değeri ve ortalama sağlık skoru.</p>
       <div class="totals" id="cartTotals"></div>
     </div>
@@ -240,6 +252,30 @@
 </footer>
 
 <!-- ==================== ALT MENÜ ==================== -->
+<!-- ==================== GOOGLE GİRİŞ (DEMO) ==================== -->
+<div class="gmodal hidden" id="gModal" role="dialog" aria-modal="true" aria-label="Google ile giriş">
+  <div class="gcard">
+    <div class="gcard-head">
+      <svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <div>
+        <h3>Hesabınızı seçin</h3>
+        <p>Bu siteye devam etmek için bir Google hesabı seçin</p>
+      </div>
+    </div>
+    <div class="glist" id="gList"></div>
+    <p class="gnote">Demo girişidir — gerçek hesap doğrulaması yapılmaz. Seçilen hesap yalnızca bu tarayıcıda saklanır.</p>
+    <div class="gfoot">
+      <span>Gizlilik</span><span>Şartlar</span>
+      <button class="btn ghost" id="gCancel" type="button">İptal</button>
+    </div>
+  </div>
+</div>
+
 <nav class="tabbar" role="tablist" aria-label="Bölümler">
   <button class="tab active" role="tab" aria-selected="true" data-tab="scan">
     <span class="tab-ico" aria-hidden="true">
