@@ -1502,8 +1502,7 @@
   /* ---------- Giriş formu: e-posta + şifre (başka kullanıcı listesi yok) ---------- */
   function renderLoginForm() {
     $("gList").innerHTML =
-      '<div class="gpass">' +
-      '<form id="gLoginForm" novalidate>' +
+      '<form class="gform" id="gLoginForm" novalidate>' +
       '<label>E-posta<input id="gLEmail" type="email" autocomplete="username" ' +
       'placeholder="ornek@gmail.com"></label>' +
       '<label>Şifre<span class="pass-wrap">' +
@@ -1514,8 +1513,7 @@
       '<button class="btn ghost" type="button" id="gAdd">Hesap ekle</button>' +
       '<button class="btn primary" type="submit">Giriş yap</button>' +
       "</div></form>" +
-      '<p class="ghint">Hesabınız yoksa “<strong>Hesap ekle</strong>” ile yeni bir hesap oluşturun.</p>' +
-      "</div>";
+      '<p class="ghint">Hesabınız yoksa “<strong>Hesap ekle</strong>” ile yeni bir hesap oluşturun.</p>';
 
     $("gAdd").addEventListener("click", renderAddForm);
     $("gEye").addEventListener("click", function () {
