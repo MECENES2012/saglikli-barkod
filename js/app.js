@@ -993,11 +993,13 @@
     });
   }
 
-  /* Kategori çiplerini aç / kapat */
+  /* Filtre çiplerini (tüm satırları) aç / kapat */
+  function filtersBox() { return $("filtersBox"); }
+
   function collapseCats() {
-    var wrap = $("categoryChips");
-    if (!wrap) return;
-    wrap.classList.add("hidden");
+    var box = filtersBox();
+    if (!box) return;
+    box.classList.add("hidden");
     var t = $("btnCatToggle");
     if (t) t.setAttribute("aria-expanded", "false");
   }
@@ -1373,8 +1375,8 @@
     if (willOpen) $("barcodeInput").focus();
   });
   $("btnCatToggle").addEventListener("click", function () {
-    var wrap = $("categoryChips");
-    var open = wrap.classList.toggle("hidden") === false;
+    var box = filtersBox();
+    var open = box.classList.toggle("hidden") === false;
     $("btnCatToggle").setAttribute("aria-expanded", open ? "true" : "false");
   });
   if (document.readyState === "complete") scheduleAutoStart();
@@ -1428,11 +1430,6 @@
   /* ---------------- Google ile giriş (demo) ---------------- */
 
   var USER_KEY = "saglikli_barkod_user";
-  var DEMO_ACCOUNTS = [
-    { name: "Deniz Kaya",   email: "deniz.kaya@gmail.com" },
-    { name: "Elif Şahin",   email: "elif.sahin@gmail.com" },
-    { name: "Demo Kullanıcı", email: "demo.kullanici@gmail.com" }
-  ];
   var GOOGLE_G =
     '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">' +
     '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
@@ -1486,7 +1483,7 @@
   }
 
   function openGoogleModal() {
-    renderAccountList();
+    renderLoginForm();
     $("gModal").classList.remove("hidden");
   }
 
@@ -1502,32 +1499,64 @@
     try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) { /* yoksay */ }
   }
 
-  function accountRow(a, i) {
-    return '<button class="grow" type="button" data-i="' + i + '">' +
-      '<span class="gav">' + esc((a.name || "?").charAt(0)) + "</span>" +
-      '<span class="gmeta"><strong>' + esc(a.name) + "</strong><span>" +
-      esc(a.email) + "</span></span></button>";
+  /* ---------- Giriş formu: e-posta + şifre (başka kullanıcı listesi yok) ---------- */
+  function renderLoginForm() {
+    $("gList").innerHTML =
+      '<div class="gpass">' +
+      '<form id="gLoginForm" novalidate>' +
+      '<label>E-posta<input id="gLEmail" type="email" autocomplete="username" ' +
+      'placeholder="ornek@gmail.com"></label>' +
+      '<label>Şifre<span class="pass-wrap">' +
+      '<input id="gLPass" type="password" autocomplete="current-password" placeholder="Şifreniz">' +
+      '<button class="pass-eye" type="button" id="gEye">Göster</button></span></label>' +
+      '<p class="gerr hidden" id="gLErr"></p>' +
+      '<div class="gform-actions">' +
+      '<button class="btn ghost" type="button" id="gAdd">Hesap ekle</button>' +
+      '<button class="btn primary" type="submit">Giriş yap</button>' +
+      "</div></form>" +
+      '<p class="ghint">Hesabınız yoksa “<strong>Hesap ekle</strong>” ile yeni bir hesap oluşturun.</p>' +
+      "</div>";
+
+    $("gAdd").addEventListener("click", renderAddForm);
+    $("gEye").addEventListener("click", function () {
+      var inp = $("gLPass");
+      var show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("gEye").textContent = show ? "Gizle" : "Göster";
+    });
+    $("gLoginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("gLErr");
+      var mail = ($("gLEmail").value || "").trim().toLowerCase();
+      var pass = $("gLPass").value || "";
+      function fail(msg) { err.textContent = msg; err.classList.remove("hidden"); }
+
+      if (mail.indexOf("@") < 1 || mail.indexOf(".") < 3 || !pass) {
+        return fail("Lütfen e-posta ve şifrenizi girin.");
+      }
+      var extra = loadExtraAccounts(), acc = null;
+      for (var i = 0; i < extra.length; i++) {
+        if (String(extra[i].email || "").toLowerCase() === mail) { acc = extra[i]; break; }
+      }
+      if (!acc) return fail("Bu e-posta ile kayıtlı hesap yok. “Hesap ekle” ile oluşturun.");
+      if (acc.pass !== pass) {
+        fail("Şifre hatalı. Tekrar deneyin.");
+        $("gLPass").value = "";
+        $("gLPass").focus();
+        return;
+      }
+      var btn = this.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = "Giriş yapılıyor…";
+      setTimeout(function () { signIn(acc); }, 700);
+    });
+    $("gLEmail").focus();
   }
 
-  function renderAccountList() {
-    var list = $("gList");
-    var all = DEMO_ACCOUNTS.concat(loadExtraAccounts());
-    list.innerHTML = all.map(accountRow).join("") +
-      '<button class="grow grow-add" type="button" id="gAdd">' +
-      '<span class="gav gav-add">＋</span>' +
-      '<span class="gmeta"><strong>Hesap ekle</strong>' +
-      "<span>Başka bir hesapla giriş yapın</span></span></button>";
-
-    Array.prototype.forEach.call(list.querySelectorAll(".grow[data-i]"), function (b) {
-      b.addEventListener("click", function () {
-        var a = all[+b.dataset.i];
-        b.classList.add("loading");
-        b.querySelector(".gmeta").innerHTML =
-          "<strong>Giriş yapılıyor…</strong><span>" + esc(a.email) + "</span>";
-        setTimeout(function () { signIn(a); }, 700);
-      });
-    });
-    $("gAdd").addEventListener("click", renderAddForm);
+  function finishLogin(a) {
+    var btn = $("gList").querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = "Giriş yapılıyor…"; }
+    setTimeout(function () { signIn(a); }, 500);
   }
 
   function renderAddForm() {
@@ -1536,25 +1565,37 @@
       '<form class="gform" id="gForm" novalidate>' +
       '<label>Ad Soyad<input id="gName" type="text" autocomplete="name" placeholder="Adınız Soyadınız" required></label>' +
       "<label>E-posta<input id=\"gMail\" type=\"email\" autocomplete=\"email\" placeholder=\"ornek@gmail.com\" required></label>" +
-      '<p class="gerr hidden" id="gErr">Lütfen ad ve geçerli bir e-posta girin.</p>' +
+      '<label>Şifre<span class="pass-wrap">' +
+      '<input id="gPass" type="password" autocomplete="new-password" placeholder="En az 4 karakter">' +
+      '<button class="pass-eye" type="button" id="gEye2">Göster</button></span></label>' +
+      '<p class="gerr hidden" id="gErr">Lütfen ad, geçerli e-posta ve en az 4 karakterlik şifre girin.</p>' +
       '<div class="gform-actions">' +
       '<button class="btn ghost" type="button" id="gBack">Geri</button>' +
-      '<button class="btn primary" type="submit">Giriş yap</button>' +
+      '<button class="btn primary" type="submit">Kaydet ve Giriş Yap</button>' +
       "</div></form>";
-    $("gBack").addEventListener("click", renderAccountList);
+    $("gBack").addEventListener("click", renderLoginForm);
+    $("gEye2").addEventListener("click", function () {
+      var inp = $("gPass");
+      var show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("gEye2").textContent = show ? "Gizle" : "Göster";
+    });
     $("gForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var name = ($("gName").value || "").trim();
       var mail = ($("gMail").value || "").trim();
-      if (name.length < 2 || mail.indexOf("@") < 1 || mail.indexOf(".") < 3) {
+      var pass = $("gPass").value || "";
+      if (name.length < 2 || mail.indexOf("@") < 1 || mail.indexOf(".") < 3 || pass.length < 4) {
         $("gErr").classList.remove("hidden");
         return;
       }
       var extra = loadExtraAccounts();
-      var acc = { name: name, email: mail };
-      var exists = extra.some(function (a) { return a.email === mail; });
-      if (!exists) { extra.push(acc); saveExtraAccounts(extra); }
-      signIn(acc);
+      var acc = null;
+      for (var i = 0; i < extra.length; i++) if (extra[i].email === mail) acc = extra[i];
+      if (acc) { acc.name = name; acc.pass = pass; }
+      else { acc = { name: name, email: mail, pass: pass }; extra.push(acc); }
+      saveExtraAccounts(extra);
+      finishLogin(acc);            // “Giriş yapılıyor…” sonra giriş
     });
     $("gName").focus();
   }
