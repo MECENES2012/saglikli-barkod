@@ -146,7 +146,7 @@ body {
   left: 0; right: 0; bottom: 0;
   z-index: 60;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 2px;
   background: var(--surface);
   backdrop-filter: blur(10px);
@@ -249,13 +249,19 @@ body {
 /* ---------------- Tarayıcı ---------------- */
 .scanner {
   position: relative;
-  background: #0b1512;
+  background: radial-gradient(130% 110% at 50% 0%, #12493a 0%, #0b1512 62%);
+  border: 1px solid rgba(52, 211, 153, .35);
   border-radius: var(--radius);
   overflow: hidden;
-  aspect-ratio: 4 / 3;
-  max-height: 360px;
+  /* Tarama bölümü diğer bölümlerden yüksek olsun */
+  height: min(58vh, 470px);
+  min-height: 360px;
   margin-bottom: 12px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), 0 16px 36px rgba(14, 159, 110, .22);
+}
+[data-theme="dark"] .scanner {
+  background: radial-gradient(130% 110% at 50% 0%, #0e3f31 0%, #08110f 62%);
+  border-color: rgba(52, 211, 153, .40);
 }
 .scanner video {
   width: 100%; height: 100%;
@@ -296,8 +302,9 @@ body {
 .scan-status {
   position: absolute;
   left: 10px; right: 10px; bottom: 10px;
-  background: rgba(4, 12, 9, .72);
-  color: #d7e6e0;
+  background: rgba(6, 78, 59, .82);
+  border: 1px solid rgba(52, 211, 153, .45);
+  color: #c9f7e5;
   font-size: .78rem;
   padding: 7px 10px;
   border-radius: 10px;
@@ -589,6 +596,23 @@ body {
   transition: .15s;
 }
 .gbtn:hover { box-shadow: 0 1px 3px rgba(60, 64, 67, .25); border-color: #c4c7c5; }
+.gbtn-lg { font-size: .92rem; padding: 13px 22px; gap: 10px; border-radius: 12px; }
+
+/* Hesap bölümü */
+.acct-body { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.acct {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.avatar.big { width: 46px; height: 46px; font-size: 1.2rem; }
+.acct-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.acct-info strong { font-size: 1rem; }
+.acct-info span { font-size: .82rem; color: var(--muted); word-break: break-all; }
+.acct-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.acct-actions .btn { padding: 10px 18px; font-size: .86rem; }
 .auth-user {
   display: inline-flex; align-items: center; gap: 8px;
   font: inherit; font-size: .78rem; font-weight: 600;

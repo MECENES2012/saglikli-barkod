@@ -1441,31 +1441,22 @@
   var USER = null;
   try { USER = JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch (e) { USER = null; }
 
-  function closeAuthMenu() {
-    var m = $("authMenu");
-    if (m) m.classList.add("hidden");
-  }
+  function closeAuthMenu() { /* başlık menüsü kaldırıldı — “Hesap” bölümüne taşındı */ }
 
   function renderAuth() {
-    var box = $("authBox");
+    var box = $("accountBody");          // Google giriş artık “Hesap” bölümünde
     if (!box) return;
     if (USER) {
       box.innerHTML =
-        '<div class="auth-wrap">' +
-        '<button class="auth-user" id="btnAuthMenu" type="button" aria-haspopup="true" aria-expanded="false">' +
-        '<span class="avatar">' + esc((USER.name || "?").charAt(0)) + "</span>" +
-        '<span class="auth-name">' + esc(USER.name) + "</span></button>" +
-        '<div class="auth-menu hidden" id="authMenu">' +
-        '<div class="auth-info"><strong>' + esc(USER.name) + "</strong><span>" +
-        esc(USER.email) + "</span></div>" +
-        '<button class="auth-out" id="btnSignOut" type="button">Çıkış yap</button>' +
-        "</div></div>";
-      $("btnAuthMenu").addEventListener("click", function (e) {
-        e.stopPropagation();
-        var m = $("authMenu");
-        m.classList.toggle("hidden");
-        $("btnAuthMenu").setAttribute("aria-expanded", m.classList.contains("hidden") ? "false" : "true");
-      });
+        '<div class="acct">' +
+        '<span class="avatar big">' + esc((USER.name || "?").charAt(0)) + "</span>" +
+        '<span class="acct-info"><strong>' + esc(USER.name) + "</strong><span>" +
+        esc(USER.email) + "</span></span></div>" +
+        '<div class="acct-actions">' +
+        '<button class="btn primary" id="btnAcctCart" type="button">Sepetime Git</button>' +
+        '<button class="btn ghost" id="btnSignOut" type="button">Çıkış yap</button>' +
+        "</div>";
+      $("btnAcctCart").addEventListener("click", function () { switchTab("cart"); });
       $("btnSignOut").addEventListener("click", function () {
         USER = null;
         try { localStorage.removeItem(USER_KEY); } catch (e) { /* yoksay */ }
@@ -1475,8 +1466,10 @@
       });
     } else {
       box.innerHTML =
-        '<button class="gbtn" id="btnGoogle" type="button">' + GOOGLE_G +
-        "<span>Google ile Giriş</span></button>";
+        '<button class="gbtn gbtn-lg" id="btnGoogle" type="button">' + GOOGLE_G +
+        "<span>Google ile Giriş</span></button>" +
+        '<p class="hint">Giriş yaptığınızda adınız ve e-postanız bu bölümde görünür; ' +
+        "sepetiniz cihazınızda saklanır.</p>";
       $("btnGoogle").addEventListener("click", openGoogleModal);
     }
     renderCart();
@@ -1610,7 +1603,6 @@
   $("gModal").addEventListener("click", function (e) {
     if (e.target === $("gModal")) $("gModal").classList.add("hidden");
   });
-  document.addEventListener("click", closeAuthMenu);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       $("gModal").classList.add("hidden");
