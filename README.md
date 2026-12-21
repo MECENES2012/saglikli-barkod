@@ -42,11 +42,15 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Gerçek zamanlı barkod okuma** | `BarcodeDetector` API (Chrome/Edge/Android) ile EAN-13/8, UPC; desteklenmeyen tarayıcılarda otomatik ZXing yüklemesi, o da olmazsa elle giriş |
 | **Veri kaynakları** | Önce **Open Food Facts API** (JSON, 5 sn zaman aşımı), bulunamazsa **yerel bulut veri tabanı** (50 örnek ürün) |
 | **Sağlık skoru** | Makaledeki formül: `S = 100 − (w₁·Pşeker + w₂·PdoymuşYağ + w₃·Ptuz + w₄·Penerji) + (w₅·Plif + w₆·Pprotein)`, 0–100 |
+| **Tarama ekranı** | Diğer bölümlerden **daha uzun** ve yeşil tonlu kamera alanı; durum rozeti de yeşildir |
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
-| **Ürün kataloğu** | Open Food Facts’ten çekilen **yüzlerce gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
-| **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma — simgeli, ekranın altında sabit |
-| **Açık / koyu mod** | Sağ üstteki ay-güneş düğmesiyle geçiş; sistem tercihini izler, seçim tarayıcıda saklanır. Tema mavi tonlarına dayanır |
+| **Ürün kataloğu** | Open Food Facts’ten çekilen **2.000’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
+| **Filtreler** | Kategori seçimi tüm filtre satırlarını tek tuşla toplar/gizler; **alt kategori çipleri** (Süt, Peynir, Yoğurt, Ayran & Kefir…), **sıralama** (Skor ↓ / ↑ / A→Z) ve **kaynak** (🇹🇷 Türk markaları varsayılan — 869 barkodlu veya Türkçe ad/markalı ürünler) |
+| **Kamera** | Sayfa açılırken **otomatik başlar**; “Kamerayı Başlat/Durdur” düğmesi elle kontrol için durur. Kamera 8 sn içinde açılmazsa barkod elle giriş kartı otomatik açılır (kart normalde gizlidir) |
+| **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma / Hesap — simgeli, ekranın altında sabit |
+| **Hesap** | Alt menüdeki **Hesap** sekmesinde e-posta + şifre ile **Google giriş (demo)**; oturum tarayıcıda saklanır, çıkış yapılabilir |
+| **Açık / koyu mod** | Sağ üstteki ay-güneş düğmesiyle geçiş; sistem tercihini izler, seçim tarayıcıda saklanır. Gündüz modu **yeşil**, koyu mod **mavi** temaya dayanır |
 | **Sepet ve satın alma** | Analiz edilen ürüne **“Satın Al”** ile sepete ekleme; sepette adet artırma–azaltma, ürün çıkarma ve **toplam kalori, yağ, doymuş yağ, şeker, tuz, lif, protein + ortalama skor** özeti (tarayıcıda saklanır) |
 | **Bulgular** | Makale Tablo 2 ile uygulamanın kendi hesapladığı kategori ortalamaları yan yana |
 
@@ -91,7 +95,7 @@ beraber sınırlandırılmıştır.
 
 ```
 saglikli-barkod/
-├── index.html            # Arayüz (5 sekme: Tara, Ürünler, Sepet, Bulgular, Algoritma)
+├── index.html            # Arayüz (6 sekme: Tara, Ürünler, Sepet, Bulgular, Algoritma, Hesap)
 ├── css/style.css         # Stilller
 ├── js/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir
@@ -113,12 +117,14 @@ saglikli-barkod/
 
 - **Makale örneklemi (50 ürün)** — `js/products.js`. Bulgular sekmesindeki
   Tablo 2 karşılaştırmasının temelidir; elle tanımlanmış, sentetik barkodludur.
-- **Geniş katalog (871 ürün)** — 821 gerçek Open Food Facts ürünü
+- **Geniş katalog (2.089 ürün)** — 2.039 gerçek Open Food Facts ürünü
   (`js/catalog.js`) + yukarıdaki 50 ürün. Gerçek barkodları vardır ve
-  taranınca bulunurlar.
+  taranınca bulunurlar; varsayılan olarak **Türkçe/ Türk markalı ürünler**
+  (`869…` barkodlu) gösterilir, “Tümü” ile tümüne geçilir.
 
-“Ürünler” sekmesindeki **Tümü / Gerçek ürünler / Makale örneklemi** filtresi
-bu ikisini ayırır; makale ürünlerinin yanında `Makale` rozeti görünür.
+“Ürünler” sekmesindeki **Türk markaları / Tümü** filtresi bu ikisini ayırır;
+makale ürünlerinin yanında `Makale` rozeti görünür. Her satırdaki **＋**
+düğmesi ürünü tek dokunuşla sepete ekler.
 
 Veri tabanını yeniden üretmek için:
 
