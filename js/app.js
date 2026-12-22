@@ -743,7 +743,6 @@
     torchOn = false;
     $("scanner").classList.add("off");
     $("btnCamera").textContent = "Kamerayı Başlat";
-    $("btnStop").classList.add("hidden");
     $("btnTorch").classList.add("hidden");
     $("btnTorch").textContent = "Fener";
     setStatus("Kamera durduruldu — Tara sekmesine dönünce otomatik yeniden başlar");
@@ -788,7 +787,6 @@
       v.srcObject = s;
       $("scanner").classList.remove("off");
       $("btnCamera").textContent = "Kamerayı Durdur";
-      $("btnStop").classList.remove("hidden");
       return v.play();
     }).then(function () {
       var track = stream.getVideoTracks()[0];
@@ -1341,7 +1339,6 @@
   }
 
   $("btnCamera").addEventListener("click", startCamera);
-  $("btnStop").addEventListener("click", stopCamera);
   $("btnTorch").addEventListener("click", tryTorch);
   $("btnManual").addEventListener("click", function () {
     var card = $("manualCard");
