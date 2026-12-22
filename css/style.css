@@ -90,7 +90,7 @@ body {
 
 /* ---------------- Başlık ---------------- */
 .app-header {
-  padding: 18px 2px 12px;
+  padding: 18px 2px 28px;   /* alt boşluk, Tara bölümünün yukarı taşması için */
   display: flex;
   flex-direction: column;
   align-items: center;      /* başlık ortada */
@@ -286,21 +286,16 @@ body {
   /* Tarama bölümü diğer bölümlerden yüksek olsun */
   height: min(58vh, 470px);
   min-height: 360px;
-  /* Kartlardan taşar, hafifçe yukarı kaldırılır → “çıktılı” görünüm */
-  width: calc(100% + 28px);
-  margin: -4px -14px 14px;
-  z-index: 1;
+  /* Diğer kartlarla aynı genişlik, ortada — ama yukarı taşar ve öne çıkar */
+  width: auto;
+  margin: 0 0 14px;
+  z-index: 2;
   box-shadow: var(--shadow),
               0 22px 44px rgba(14, 159, 110, .32),
               0 0 0 6px rgba(14, 159, 110, .10);
 }
-/* Geniş ekranlarda (masaüstü) bölüm diğer kartlardan belirgin şekilde taşar */
-@media (min-width: 760px) {
-  .scanner {
-    width: calc(100% + 96px);
-    margin-inline: -48px;
-  }
-}
+/* Tara bölümü sayfanın diğer bölümlerinden yukarı taşar (çıktılı görünüm) */
+#tab-scan { margin-top: -20px; position: relative; z-index: 2; }
 [data-theme="dark"] .scanner {
   background: radial-gradient(130% 110% at 50% 0%, #0e3f31 0%, #08110f 62%);
   border-color: rgba(52, 211, 153, .60);
