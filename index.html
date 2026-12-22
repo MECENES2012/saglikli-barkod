@@ -360,16 +360,17 @@
 <script src="js/scoring.js"></script>
 <script src="js/app.js"></script>
 <script>
-  // Açılış ekranını en az 1,2 sn göster, sonra kaybolmasına izin ver
+  // Açılış ekranını 4 sn göster, sonra kaybolmasına izin ver
   (function () {
     var splash = document.getElementById("splash");
     if (!splash) return;
     var start = Date.now(), done = false;
+    var SHOW_MS = 4000;          // açılış ekranının gösterim süresi
 
     function hideSplash() {
       if (done) return;
       done = true;
-      var wait = Math.max(0, 1200 - (Date.now() - start));
+      var wait = Math.max(0, SHOW_MS - (Date.now() - start));
       setTimeout(function () {
         splash.classList.add("hide");
         splash.setAttribute("aria-hidden", "true");
@@ -382,7 +383,7 @@
 
     if (document.readyState === "complete") hideSplash();
     else window.addEventListener("load", hideSplash);
-    setTimeout(hideSplash, 6000);   // güvenlik yedeği
+    setTimeout(hideSplash, 15000);   // güvenlik yedeği
   })();
 </script>
 </body>

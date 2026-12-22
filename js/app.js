@@ -1334,8 +1334,8 @@
     startCamera();
   }
   function scheduleAutoStart() {
-    // Açılış ekranı (splash) kaybolduktan hemen sonra başlat
-    setTimeout(autoStartCamera, 1400);
+    // Açılış ekranı (splash) kaybolmadan hemen önce başlat: 4 sn splash + 0,4 sn
+    setTimeout(autoStartCamera, 4400);
   }
 
   $("btnCamera").addEventListener("click", startCamera);
