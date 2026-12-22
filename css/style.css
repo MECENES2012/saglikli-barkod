@@ -214,6 +214,38 @@ body {
   box-shadow: 0 0 0 2px var(--badge-ring);
 }
 
+/* Sepet sekmesinin yanında görünen ortalama sağlık puanı */
+.tab-score {
+  display: none;
+  min-width: 22px;
+  margin-left: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: .6rem;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+  box-shadow: 0 0 0 1px var(--badge-ring);
+}
+.tab-score.on { display: inline-block; }
+
+/* Sepet başlığının yanında sağlık puanı etiketi */
+.cart-score {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  color: var(--accent-dark);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cart-score strong { font-size: .95rem; }
+
 /* Ortadaki “Tara” tuşu: yukarı kaldırılmış, çıkıntılı */
 .tabbar .tab-scan {
   transform: translateY(-16px);

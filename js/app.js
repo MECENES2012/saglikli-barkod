@@ -421,6 +421,28 @@
 
     syncSteppers();   // sepet değişince liste sayaçları da güncellenir
 
+    /* Ortalama sağlık puanı: alt menüdeki “Sepet” yazısının yanında
+       ve Sepet bölümünün başlığında gösterilir */
+    var avg = CART.length ? cartTotals().avgScore : null;
+    var ts = $("tabScore");
+    if (ts) {
+      if (avg == null) { ts.classList.remove("on"); ts.textContent = ""; }
+      else {
+        ts.textContent = fmt(avg, 0);
+        ts.style.background = S.color(avg);
+        ts.classList.add("on");
+      }
+    }
+    var cs = $("cartScore");
+    if (cs) {
+      if (avg == null) { cs.classList.add("hidden"); cs.innerHTML = ""; }
+      else {
+        cs.innerHTML = 'Sağlık puanı <strong style="color:' + S.color(avg) + '">' +
+          fmt(avg, 0) + "</strong> / 100";
+        cs.classList.remove("hidden");
+      }
+    }
+
     var empty = CART.length === 0;
     $("cartSummary").classList.toggle("hidden", empty);
     $("cartListCard").classList.toggle("hidden", false);
