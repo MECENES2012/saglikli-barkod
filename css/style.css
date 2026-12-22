@@ -796,20 +796,52 @@ body {
   font: inherit; text-align: left; cursor: pointer;
   color: var(--text);
 }
-/* listede hızlı “Sepete Ekle” */
-.li-add {
+/* listede hızlı adet artırma – azaltma (＋ tuşuna basınca adet artsın) */
+.qty-stepper {
   flex: 0 0 auto;
-  width: 38px; height: 38px;
-  border-radius: 12px;
+  display: flex; align-items: center; gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 3px;
+}
+.qty-stepper .qs-dec,
+.qty-stepper .qs-inc {
+  width: 30px; height: 30px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--accent-soft);
   color: var(--accent-dark);
-  font-size: 1.15rem; font-weight: 700; line-height: 1;
+  font-size: 1.05rem; font-weight: 700; line-height: 1;
   cursor: pointer;
   transition: .15s;
 }
-.li-add:hover { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.06); }
-.li-add.added { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qty-stepper .qs-inc:hover {
+  background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.06);
+}
+.qty-stepper .qs-dec:hover {
+  background: var(--danger); border-color: var(--danger); color: #fff;
+}
+.qty-stepper .qs-n {
+  min-width: 20px;
+  text-align: center;
+  font-size: .9rem; font-weight: 700;
+  color: var(--text);
+}
+/* sepete hiç eklenmediyse yalnızca ＋ görünür */
+.qty-stepper.zero .qs-dec,
+.qty-stepper.zero .qs-n { display: none; }
+.qty-stepper.zero .qs-inc {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  font-size: 1.15rem;
+}
+.qs-n.pop { animation: qpop .35s ease; }
+@keyframes qpop {
+  0% { transform: scale(.6); color: var(--accent); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
 .li-main { flex: 1; min-width: 0; }
 .li-name { display: block; font-size: .92rem; font-weight: 600; }
 .li-sub { display: block; font-size: .75rem; color: var(--muted); margin-top: 3px; }

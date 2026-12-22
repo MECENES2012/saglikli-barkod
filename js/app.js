@@ -299,6 +299,26 @@
     return CART.reduce(function (n, it) { return n + it.qty; }, 0);
   }
 
+  /* Sepetteki bir ürünün adedi (yoksa 0) */
+  function cartQty(code) {
+    for (var i = 0; i < CART.length; i++) if (CART[i].code === code) return CART[i].qty;
+    return 0;
+  }
+
+  /* Ürün listesindeki adet sayaçlarını sepetle eşitle */
+  function syncSteppers() {
+    var list = $("productList");
+    if (!list) return;
+    Array.prototype.forEach.call(list.querySelectorAll(".list-item"), function (row) {
+      var st = row.querySelector(".qty-stepper");
+      if (!st) return;
+      var q = cartQty(row.dataset.code);
+      st.classList.toggle("zero", q === 0);
+      var n = st.querySelector(".qs-n");
+      if (n && n.textContent !== String(q)) n.textContent = q;
+    });
+  }
+
   function switchTab(name) {
     var btn = document.querySelector('.tab[data-tab="' + name + '"]');
     if (btn) btn.click();
@@ -398,6 +418,8 @@
     $("cartCount").textContent = units + " ürün (" + CART.length + " çeşit)";
     var greet = $("cartGreet");
     if (greet) greet.textContent = USER ? " • Merhaba, " + USER.name.split(" ")[0] : "";
+
+    syncSteppers();   // sepet değişince liste sayaçları da güncellenir
 
     var empty = CART.length === 0;
     $("cartSummary").classList.toggle("hidden", empty);
@@ -1161,6 +1183,7 @@
     $("productList").innerHTML = items.map(function (x) {
       var tag = x.p.origin === "catalog" ? "" :
         ' <span class="tag">Makale</span>';
+      var q = cartQty(x.p.barcode);
       return '<div class="list-item" data-code="' + esc(x.p.barcode) + '">' +
         '<button class="li-open" type="button">' +
         '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + "</span>" +
@@ -1169,14 +1192,19 @@
         " • " + esc(x.p.barcode) + "</span></span>" +
         '<span class="score-pill" style="background:' + S.color(x.s) + '">' +
         fmt(x.s, 0) + "</span></button>" +
-        '<button class="li-add" type="button" data-add="' + esc(x.p.barcode) +
-        '" title="Sepete Ekle" aria-label="' + esc(x.p.name) + ' — sepete ekle">＋</button>' +
+        '<div class="qty-stepper' + (q ? "" : " zero") + '">' +
+          '<button class="qs-dec" type="button" aria-label="Adet azalt">−</button>' +
+          '<span class="qs-n">' + q + "</span>" +
+          '<button class="qs-inc" type="button" title="Adet artır" aria-label="' +
+            esc(x.p.name) + ' — adet artır">＋</button>' +
+        "</div>" +
         "</div>";
     }).join("");
 
     Array.prototype.forEach.call($("productList").querySelectorAll(".list-item"), function (b) {
       var openBtn = b.querySelector(".li-open");
-      var addBtn = b.querySelector(".li-add");
+      var incBtn = b.querySelector(".qs-inc");
+      var decBtn = b.querySelector(".qs-dec");
       if (openBtn) openBtn.addEventListener("click", function () {
         var prod = localFind(b.dataset.code);
         if (!prod) return;
@@ -1187,17 +1215,18 @@
         renderResult(prod, "local");
         revealResult();
       });
-      if (addBtn) addBtn.addEventListener("click", function () {
+      /* ＋ tuşu: sepetteki adedi 1 artırır (yoksa ekler) */
+      if (incBtn) incBtn.addEventListener("click", function () {
         var prod = localFind(b.dataset.code);
         if (!prod) return;
-        addToCart(prod, false);              // sepete ekle, sekmeyi değiştirme
-        addBtn.classList.add("added");
-        addBtn.textContent = "✓";
-        showAlert(addedMsg(prod), "info");
-        setTimeout(function () {
-          addBtn.classList.remove("added");
-          addBtn.textContent = "＋";
-        }, 1100);
+        addToCart(prod, false);                 // renderCart -> sayaçlar güncellenir
+        var n = b.querySelector(".qs-n");
+        if (n) { n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); }
+      });
+      /* − tuşu: adedi 1 azaltır (0 olunca ürün sepetten çıkar) */
+      if (decBtn) decBtn.addEventListener("click", function () {
+        if (!cartQty(b.dataset.code)) return;
+        cartChangeQty(b.dataset.code, -1);
       });
     });
   }

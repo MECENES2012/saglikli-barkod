@@ -123,8 +123,9 @@ saglikli-barkod/
   (`869…` barkodlu) gösterilir, “Tümü” ile tümüne geçilir.
 
 “Ürünler” sekmesindeki **Türk markaları / Tümü** filtresi bu ikisini ayırır;
-makale ürünlerinin yanında `Makale` rozeti görünür. Her satırdaki **＋**
-düğmesi ürünü tek dokunuşla sepete ekler.
+makale ürünlerinin yanında `Makale` rozeti görünür. Her satırda bir **adet
+sayacı** vardır: **＋** tuşu adedi 1 artırır (yoksa ürünü sepete ekler),
+**−** tuşu azaltır; ürün sepetteyken satırda kaç adet olduğu yazısı görünür.
 
 Veri tabanını yeniden üretmek için:
 
