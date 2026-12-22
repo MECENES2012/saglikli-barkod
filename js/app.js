@@ -380,6 +380,16 @@
     return html + "</div>";
   }
 
+  /* Sepete ekleme bildirimi: ürünün miktarı (ör. 1 L) + sepetteki adet sayısı */
+  function addedMsg(p) {
+    var qty = p && p.quantity ? " <span class='qtag'>" + esc(p.quantity) + "</span>" : "";
+    var thisKind = 0;
+    for (var i = 0; i < CART.length; i++) if (CART[i].code === p.barcode) thisKind = CART[i].qty;
+    return "<strong>" + esc(p.name) + "</strong>" + qty + " sepete eklendi — " +
+      "bu üründen <strong>" + thisKind + "</strong> adet, sepette toplam <strong>" +
+      cartUnits() + "</strong> ürün (" + CART.length + " çeşit) var.";
+  }
+
   function renderCart() {
     var badge = $("cartBadge");
     var units = cartUnits();
@@ -622,7 +632,7 @@
         addToCart(p, false);
         addBtn.textContent = "✓ Sepette";
         addBtn.classList.add("buy", "added");
-        showAlert("<strong>Ürün sepete eklendi.</strong> “Sepet” sekmesinden toplam değerleri görebilirsiniz.", "info");
+        showAlert(addedMsg(p), "info");
       });
     }
     if (buyBtn) {
@@ -1155,6 +1165,7 @@
         '<button class="li-open" type="button">' +
         '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + "</span>" +
         '<span class="li-sub">' + esc(x.p.brand) + " • " + esc(catLabel(x.p.category)) +
+        (x.p.quantity ? " • " + esc(x.p.quantity) : "") +
         " • " + esc(x.p.barcode) + "</span></span>" +
         '<span class="score-pill" style="background:' + S.color(x.s) + '">' +
         fmt(x.s, 0) + "</span></button>" +
@@ -1182,7 +1193,7 @@
         addToCart(prod, false);              // sepete ekle, sekmeyi değiştirme
         addBtn.classList.add("added");
         addBtn.textContent = "✓";
-        showAlert(esc(prod.name) + " sepete eklendi.", "info");
+        showAlert(addedMsg(prod), "info");
         setTimeout(function () {
           addBtn.classList.remove("added");
           addBtn.textContent = "＋";

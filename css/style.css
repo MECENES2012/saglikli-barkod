@@ -813,6 +813,19 @@ body {
 .li-main { flex: 1; min-width: 0; }
 .li-name { display: block; font-size: .92rem; font-weight: 600; }
 .li-sub { display: block; font-size: .75rem; color: var(--muted); margin-top: 3px; }
+
+/* Sepete ekleme bildiriminde ürün miktarı (ör. 1 L, 500 g) */
+.qtag {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .score-pill {
   min-width: 46px;
   text-align: center;
