@@ -828,14 +828,12 @@ body {
   font-size: .9rem; font-weight: 700;
   color: var(--text);
 }
-/* sepete hiç eklenmediyse yalnızca ＋ görünür */
-.qty-stepper.zero .qs-dec,
-.qty-stepper.zero .qs-n { display: none; }
-.qty-stepper.zero .qs-inc {
-  width: 38px; height: 38px;
-  border-radius: 12px;
-  font-size: 1.15rem;
+/* sepete hiç eklenmediyse sayı 0 yazsın, − pasif (soluk) olsun */
+.qty-stepper.zero .qs-dec {
+  opacity: .35;
+  pointer-events: none;
 }
+.qty-stepper.zero .qs-inc { opacity: .9; }
 .qs-n.pop { animation: qpop .35s ease; }
 @keyframes qpop {
   0% { transform: scale(.6); color: var(--accent); }

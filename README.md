@@ -124,8 +124,9 @@ saglikli-barkod/
 
 “Ürünler” sekmesindeki **Türk markaları / Tümü** filtresi bu ikisini ayırır;
 makale ürünlerinin yanında `Makale` rozeti görünür. Her satırda bir **adet
-sayacı** vardır: **＋** tuşu adedi 1 artırır (yoksa ürünü sepete ekler),
-**−** tuşu azaltır; ürün sepetteyken satırda kaç adet olduğu yazısı görünür.
+sayacı** (`− 0 ＋`) vardır: **＋** tuşu adedi 1 artırır (yoksa ürünü sepete
+ekler), **−** tuşu azaltır; sayı sepetteki gerçek adedi gösterir, 0 iken
+**−** pasif olur.
 
 Veri tabanını yeniden üretmek için:
 
