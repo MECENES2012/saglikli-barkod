@@ -741,7 +741,6 @@
     }
     videoElement().srcObject = null;
     torchOn = false;
-    if (camTimer) { clearTimeout(camTimer); camTimer = null; }
     $("scanner").classList.add("off");
     $("btnCamera").textContent = "Kamerayı Başlat";
     $("btnStop").classList.add("hidden");
@@ -751,16 +750,6 @@
   }
 
   var torchOn = false;
-  var camTimer = null;   // kamera hiç başlamazsa elle girişe yönlendirme sayacı
-
-  /* Elle giriş kartını aç (kamera kullanılamıyorsa otomatik) */
-  function openManual() {
-    var card = $("manualCard");
-    if (card && card.classList.contains("hidden")) {
-      card.classList.remove("hidden");
-      $("btnManual").textContent = "Gizle";
-    }
-  }
 
   function tryTorch() {
     if (!stream) return;
@@ -778,7 +767,6 @@
 
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       renderDiagnostics('<span class="bad">kamera bu sayfada açılamaz</span>');
-      openManual();
       showAlert("<strong>Kamera yalnızca güvenli bağlamda çalışır.</strong><br>" +
         "Şu anki adres: <code>" + esc(location.protocol + "//" + location.host) + "</code><br>" +
         "• Bilgisayarda: <code>http://localhost:8000</code> kullanın.<br>" +
@@ -792,19 +780,9 @@
     setStatus("Kamera başlatılıyor…");
     renderDiagnostics();
 
-    // 8 sn içinde açılmazsa elle giriş kartını otomatik göster
-    if (camTimer) clearTimeout(camTimer);
-    camTimer = setTimeout(function () {
-      if (!stream) {
-        setStatus("Kamera başlatılamadı — barkodu elle girebilirsiniz");
-        openManual();
-      }
-    }, 8000);
-
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }
     }).then(function (s) {
-      if (camTimer) { clearTimeout(camTimer); camTimer = null; }
       stream = s;
       var v = videoElement();
       v.srcObject = s;
@@ -832,9 +810,7 @@
         if (ok) startZXing(); else failEngine();
       });
     }).catch(function (err) {
-      if (camTimer) { clearTimeout(camTimer); camTimer = null; }
-      setStatus("Kamera açılamadı — barkodu elle girebilirsiniz");
-      openManual();
+      setStatus("Kamera açılamadı — “Barkodu Elle Gir” ile kodu girebilirsiniz");
       showAlert(cameraErrorText(err) +
         "<br><br>Bu arada barkodu elle girebilir ya da “Ürünler” sekmesinden örnek bir ürün seçebilirsiniz.");
       renderDiagnostics('<span class="bad">hata: ' + esc((err && err.name) || "bilinmiyor") + "</span>");
