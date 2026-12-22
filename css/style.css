@@ -93,36 +93,52 @@ body {
   padding: 18px 2px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;      /* başlık ortada */
+  gap: 9px;
+  text-align: center;
 }
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; justify-content: center; }
 .logo {
-  width: 46px; height: 46px;
-  border-radius: 14px;
+  width: 48px; height: 48px;
+  border-radius: 15px;
   background: linear-gradient(135deg, var(--accent), #14b8a6);
   color: #fff;
   display: grid; place-items: center;
   flex: 0 0 auto;
   box-shadow: var(--shadow);
 }
-.brand h1 { font-size: 1.3rem; margin: 0; letter-spacing: -.02em; }
-.brand p { margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
+.brand h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+}
+.brand p {
+  margin: 3px 0 0;
+  font-size: .78rem;
+  color: var(--muted);
+  letter-spacing: .01em;
+}
 .grant-badge {
-  align-self: flex-start;
+  align-self: center;
   font-size: .72rem;
   font-weight: 600;
   color: var(--accent-dark);
   background: var(--accent-soft);
   border: 1px solid var(--line);
-  padding: 5px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
 }
 .header-row {
+  position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;  /* rozet ortada, sağda tema tuşu */
   gap: 10px;
 }
+.header-row .theme-toggle { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .theme-toggle {
   flex: 0 0 auto;
   width: 38px; height: 38px;
@@ -136,6 +152,7 @@ body {
   box-shadow: var(--shadow);
 }
 .theme-toggle:hover { border-color: var(--accent); transform: translateY(-1px); }
+.header-row .theme-toggle:hover { transform: translateY(-50%) scale(1.05); }
 .theme-toggle .ico-sun { display: none; }
 [data-theme="dark"] .theme-toggle .ico-sun { display: block; }
 [data-theme="dark"] .theme-toggle .ico-moon { display: none; }
@@ -251,13 +268,18 @@ body {
   position: relative;
   background: radial-gradient(130% 110% at 50% 0%, #12493a 0%, #0b1512 62%);
   border: 1px solid rgba(52, 211, 153, .35);
-  border-radius: var(--radius);
+  border-radius: 18px;
   overflow: hidden;
   /* Tarama bölümü diğer bölümlerden yüksek olsun */
   height: min(58vh, 470px);
   min-height: 360px;
-  margin-bottom: 12px;
-  box-shadow: var(--shadow), 0 16px 36px rgba(14, 159, 110, .22);
+  /* Ortada ve diğer kartlardan çıkıntılı: kenarlara taşar, hafifçe öne kaldırılır */
+  width: calc(100% + 28px);
+  margin: -6px -14px 12px;
+  z-index: 1;
+  box-shadow: var(--shadow),
+              0 18px 40px rgba(14, 159, 110, .28),
+              0 2px 0 rgba(255, 255, 255, .06) inset;
 }
 [data-theme="dark"] .scanner {
   background: radial-gradient(130% 110% at 50% 0%, #0e3f31 0%, #08110f 62%);
