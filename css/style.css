@@ -162,8 +162,8 @@ body {
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 60;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  display: flex;               /* ortadaki “Tara” tuşu için satır düzeni */
+  align-items: stretch;
   gap: 2px;
   background: var(--surface);
   backdrop-filter: blur(10px);
@@ -171,6 +171,8 @@ body {
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--bar-shadow);
 }
+.tabbar .tab { flex: 1 1 0; }
+.tab-spacer { flex: 1 1 0; }   /* “Tara” tam ortada kalsın diye boşluk */
 .tab {
   border: 0;
   background: transparent;
@@ -210,6 +212,28 @@ body {
   place-items: center;
   line-height: 1;
   box-shadow: 0 0 0 2px var(--badge-ring);
+}
+
+/* Ortadaki “Tara” tuşu: yukarı kaldırılmış, çıkıntılı */
+.tabbar .tab-scan {
+  transform: translateY(-16px);
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 9px 2px 7px;
+  box-shadow: 0 12px 24px rgba(14, 159, 110, .38), 0 0 0 4px var(--surface);
+}
+.tabbar .tab-scan .tab-txt { color: #fff; font-weight: 700; }
+.tabbar .tab-scan:hover,
+.tabbar .tab-scan.active {
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+  color: #fff;
+}
+.tabbar .tab-scan:hover .tab-txt,
+.tabbar .tab-scan.active .tab-txt { color: #fff; }
+.tabbar .tab-scan:hover { transform: translateY(-19px); }
+[data-theme="dark"] .tabbar .tab-scan {
+  box-shadow: 0 12px 24px rgba(59, 130, 246, .40), 0 0 0 4px var(--surface);
 }
 
 .panel { display: none; animation: fade .25s ease; }
@@ -1086,6 +1110,12 @@ body {
 [data-theme="dark"] .grant-badge { background: var(--accent-soft); border-color: var(--line); }
 [data-theme="dark"] .logo { box-shadow: none; }
 [data-theme="dark"] .tab.active .tab-txt { color: var(--accent-dark); }
+/* Ortadaki “Tara” tuşunun yazısı her temada beyaz kalsın */
+.tabbar .tab-scan .tab-txt,
+.tabbar .tab-scan.active .tab-txt,
+.tabbar .tab-scan:hover .tab-txt,
+[data-theme="dark"] .tabbar .tab-scan .tab-txt,
+[data-theme="dark"] .tabbar .tab-scan.active .tab-txt { color: #fff; }
 
 /* Koyu modda ikinci renk mavi kalır (gündüz modu yeşildir) */
 [data-theme="dark"] .logo,
