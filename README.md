@@ -3,7 +3,7 @@
 > **Barkod Tabanlı Besin Değeri Analizi ve Karar Destek Algoritması ile En Sağlıklı
 > Ürünü Öneren Mobil Yazılım Geliştirilmesi**
 > TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri Yarışması • Yazılım Alanı • 2026
-> Muhammed Enes CAN (Proje Öğrencisi) • Emre ALACAKAPI (Danışman Öğretmen) — Erzurum
+> Muhammed Enes CAN (Proje Öğrencisi) • Semih TOPAL (Danışman Öğretmen) — Muş Merkez
 
 Araştırma makalesindeki sistem, **çalışır bir web uygulamasına** dönüştürülmüştür.
 Uygulama telefon ve masaüstü tarayıcılarda çalışır; kamera ile gerçek zamanlı barkod
