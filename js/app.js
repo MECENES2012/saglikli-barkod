@@ -512,28 +512,44 @@
   /* --- İçindekiler: katalog/yerel ürünlerinde OFF'dan ayrıca çekilir --- */
   var ING_CACHE = {};
 
-  function loadIngredients(barcode) {
+  /* attempt: 0=ilk deneme. Ağ/503 hatasında 3 kez tekrar dener;
+     hata ASLA önbelleğe alınmaz (aksi halde "içerik yok" diye kalıcı yazılırdı). */
+  function loadIngredients(barcode, attempt) {
+    attempt = attempt || 0;
     if (ING_CACHE[barcode] !== undefined) {
       paintIngredients(barcode, ING_CACHE[barcode]);
       return;
     }
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
     fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(barcode) +
-          ".json?fields=ingredients_text,ingredients_text_tr",
+          ".json?fields=ingredients_text,ingredients_text_tr,ingredients_text_en",
           ctrl ? { signal: ctrl.signal } : {})
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
+      .then(function (r) {
         if (timer) clearTimeout(timer);
+        if (!r.ok) throw new Error("HTTP " + r.status);   // 429/503 -> tekrar dene
+        return r.json();
+      })
+      .then(function (d) {
         var pr = d && d.product;
-        var txt = pr ? String(pr.ingredients_text_tr || pr.ingredients_text || "").trim() : "";
-        ING_CACHE[barcode] = txt;
+        if (!pr) {                    // OFF'da kayıt yok -> kesin cevap
+          ING_CACHE[barcode] = "";
+          paintIngredients(barcode, "");
+          return;
+        }
+        var txt = String(pr.ingredients_text_tr || pr.ingredients_text ||
+                         pr.ingredients_text_en || "").trim();
+        ING_CACHE[barcode] = txt;     // kayıt var, içerik de olabilir -> kesin
         paintIngredients(barcode, txt);
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
-        ING_CACHE[barcode] = "";
-        paintIngredients(barcode, "");
+        if (attempt < 2) {            // ağ hatası / hız sınırı -> 3 deneme
+          setTimeout(function () { loadIngredients(barcode, attempt + 1); },
+                     900 * (attempt + 1));
+          return;
+        }
+        paintIngredients(barcode, null);   // önbelleğe ALMA, "Tekrar dene" göster
       });
   }
 
@@ -541,6 +557,17 @@
     var box = document.getElementById("ingBox");
     // arada başka ürün açıldıysa eski yanıtı yazma
     if (!box || box.getAttribute("data-code") !== barcode) return;
+
+    if (txt === null) {               // istek başarısız: yeniden denenebilir
+      box.innerHTML = '<span class="ing-none">İçindekiler yüklenemedi.</span> ' +
+        '<button type="button" class="ing-retry" id="ingRetry">Tekrar dene</button>';
+      var btn = document.getElementById("ingRetry");
+      if (btn) btn.addEventListener("click", function () {
+        box.innerHTML = '<span class="ing-none">İçindekiler getiriliyor…</span>';
+        loadIngredients(barcode);
+      });
+      return;
+    }
     box.innerHTML = txt ? ingChipsHtml(txt)
       : '<span class="ing-none">Bu ürün için içerik bilgisi bulunamadı.</span>';
   }
