@@ -955,6 +955,20 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Ürün detayındaki “İçindekiler” kutusu */
+.ing-box {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: .85rem;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-line;
+  word-break: break-word;
+}
+.ing-none { color: var(--muted); font-style: italic; }
 .score-pill {
   min-width: 46px;
   text-align: center;

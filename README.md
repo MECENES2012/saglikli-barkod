@@ -45,7 +45,8 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Tarama ekranı** | Diğer bölümlerden **daha uzun** ve yeşil tonlu kamera alanı; durum rozeti de yeşildir |
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
-| **Ürün kataloğu** | Open Food Facts’ten çekilen **2.000’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
+| **Ürün kataloğu** | Open Food Facts’ten çekilen **2.100’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
+| **İçindekiler** | Ürün detayında **“İçindekiler”** kutusu: OFF verisinde varsa doğrudan gösterilir, yoksa barkodla ayrıca çekilir; içerik yoksa açıkça yazar |
 | **Filtreler** | Kategori seçimi tüm filtre satırlarını tek tuşla toplar/gizler; **alt kategori çipleri** (Süt, Peynir, Yoğurt, Ayran & Kefir…), **sıralama** (Skor ↓ / ↑ / A→Z) ve **kaynak** (🇹🇷 Türk markaları varsayılan — 869 barkodlu veya Türkçe ad/markalı ürünler) |
 | **Kamera** | Sayfa açılırken **otomatik başlar**; “Kamerayı Başlat/Durdur” düğmesi elle kontrol için durur. Elle barkod girişi kartı **her zaman gizlidir** ve yalnızca “Barkodu Elle Gir” düğmesine basılınca açılır |
 | **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma / Hesap — simgeli, ekranın altında sabit |
@@ -100,13 +101,14 @@ saglikli-barkod/
 ├── js/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir
 │   ├── products.js       # Makaledeki 50 örnek ürün         ← build_db.py üretir
-│   ├── catalog.js        # Geniş katalog (gerçek ürünler)   ← fetch_catalog.py üretir
+│   ├── catalog.js        # Geniş katalog (gerçek ürünler)   ← fetch_catalog.py + add_water.py üretir
 │   ├── summary.js        # Kategori özetleri                 ← build_db.py üretir
 │   ├── scoring.js        # Sağlık skoru algoritması (JS)
 │   └── app.js            # Arayüz, kamera, API entegrasyonu
 ├── dev/
 │   ├── build_db.py       # Veri tabanı üretimi + katsayı ayarı
 │   ├── fetch_catalog.py  # Open Food Facts'ten gerçek ürün çekme
+│   ├── add_water.py      # Su ürünlerini kataloğa ekleme (0 kcal kabulü)
 │   ├── dump_scores.py    # Skor dökümü (kontrol aracı)
 │   └── make_cert.py      # Yerel HTTPS sertifikası
 ├── server.py             # Yerel test sunucusu
@@ -117,8 +119,9 @@ saglikli-barkod/
 
 - **Makale örneklemi (50 ürün)** — `js/products.js`. Bulgular sekmesindeki
   Tablo 2 karşılaştırmasının temelidir; elle tanımlanmış, sentetik barkodludur.
-- **Geniş katalog (2.089 ürün)** — 2.039 gerçek Open Food Facts ürünü
-  (`js/catalog.js`) + yukarıdaki 50 ürün. Gerçek barkodları vardır ve
+- **Geniş katalog (2.164 ürün)** — 2.114 gerçek Open Food Facts ürünü
+  (`js/catalog.js`; bunların 75’i **Türk su ürünleri**, `dev/add_water.py` ile
+  eklendi) + yukarıdaki 50 ürün. Gerçek barkodları vardır ve
   taranınca bulunurlar; varsayılan olarak **Türkçe/ Türk markalı ürünler**
   (`869…` barkodlu) gösterilir, “Tümü” ile tümüne geçilir.
 
@@ -133,6 +136,7 @@ Veri tabanını yeniden üretmek için:
 ```bash
 python dev/build_db.py        # makaledeki 50 ürün + katsayılar
 python dev/fetch_catalog.py   # Open Food Facts'ten gerçek ürünler (internet gerekir)
+python dev/add_water.py       # su ürünlerini kataloğa ekler (ayrı betik: 0 kcal kabul eder)
 python dev/dump_scores.py     # tüm ürünlerin skorunu listeler
 ```
 

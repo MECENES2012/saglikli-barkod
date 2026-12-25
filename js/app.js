@@ -105,6 +105,7 @@
   var OFF_FIELDS = [
     "code", "product_name", "product_name_tr", "brands", "quantity",
     "categories", "categories_tags", "image_small_url", "nutriscore_grade",
+    "ingredients_text", "ingredients_text_tr",
     "nutriments"
   ].join(",");
 
@@ -148,7 +149,8 @@
           "tuna", "salça", "salca", "soya sosu", "barbekü", "bbq", "sauce", "paste"],
     icecek: ["içecek", "icecek", "kola", "cola", "gazoz", "limonata", "meyve suyu",
              "meyveli", "soda", "enerji içeceği", "energy drink", "nectar", "juice",
-             "beverage", "drink", "çay", "tea", "soda"],
+             "beverage", "drink", "çay", "tea", "soda",
+             "water", "waters", "su", "kaynak suyu", "doğal su", "maden suyu"],
     atistirmalik: ["atıştırmalık", "atistirmalik", "cips", "chips", "çikolata",
                    "cikolata", "chocolate", "bisküvi", "biskuvi", "gofret", "jelibon",
                    "jelly", "badem", "fındık", "kuruyemiş", "snack", "cookie", "kek",
@@ -213,6 +215,7 @@
       quantity: p.quantity || "",
       image: p.image_small_url || "",
       nutriGrade: (p.nutriscore_grade || "").toUpperCase(),
+      ingredients: String(p.ingredients_text_tr || p.ingredients_text || "").trim(),
       per100: {
         energy: kcal == null ? null : Math.round(kcal),
         fat: nz(n["fat_100g"]),
@@ -506,6 +509,37 @@
 
   /* ---------------- Sonuç görünümü ---------------- */
 
+  /* --- İçindekiler: katalog/yerel ürünlerinde OFF'dan ayrıca çekilir --- */
+  var ING_CACHE = {};
+
+  function loadIngredients(barcode) {
+    if (ING_CACHE[barcode] !== undefined) {
+      paintIngredients(barcode, ING_CACHE[barcode]);
+      return;
+    }
+    fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(barcode) +
+          ".json?fields=ingredients_text,ingredients_text_tr")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var pr = d && d.product;
+        var txt = pr ? String(pr.ingredients_text_tr || pr.ingredients_text || "").trim() : "";
+        ING_CACHE[barcode] = txt;
+        paintIngredients(barcode, txt);
+      })
+      .catch(function () {
+        ING_CACHE[barcode] = "";
+        paintIngredients(barcode, "");
+      });
+  }
+
+  function paintIngredients(barcode, txt) {
+    var box = document.getElementById("ingBox");
+    // arada başka ürün açıldıysa eski yanıtı yazma
+    if (!box || box.getAttribute("data-code") !== barcode) return;
+    box.innerHTML = txt ? esc(txt)
+      : '<span class="ing-none">Bu ürün için içerik bilgisi bulunamadı.</span>';
+  }
+
   function renderResult(p, source) {
     lastResult = { p: p, source: source };
     var sc = S.score(p);
@@ -514,6 +548,11 @@
     var comps = S.components(p);
     var alts = S.alternatives(p, LOCAL);
     var refs = CFG.dailyRefs;
+
+    /* İçindekiler: OFF verisinde varsa direkt, yoksa barkodla ayrıca çekilir */
+    var ing = String(p.ingredients || "").trim();
+    var ingHtml = ing ? esc(ing)
+      : '<span class="ing-none">İçindekiler getiriliyor…</span>';
 
     var rows = [
       { key: "energy", name: "Enerji", unit: "kcal", ref: refs.energy, dec: 0 },
@@ -627,6 +666,10 @@
           '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
           '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
 
+          '<h3 class="sub-title">İçindekiler</h3>' +
+          '<div class="ing-box" id="ingBox" data-code="' + esc(p.barcode) + '">' +
+            ingHtml + "</div>" +
+
           '<div class="buy-row">' +
             '<button class="btn primary" id="btnAddCart">Sepete Ekle</button>' +
             '<button class="btn buy" id="btnBuy">🛒 Satın Al</button>' +
@@ -643,6 +686,7 @@
       "</div>";
 
     $("result").innerHTML = html;
+    if (!ing) loadIngredients(p.barcode);   // içerik yoksa barkodla ayrıca çek
 
     // halkayı animasyonla doldur
     var fg = document.querySelector("#result .ring-fg");
@@ -943,7 +987,7 @@
       { key: "caykahve", label: "Çay & Kahve",     w: ["tea","cay","coffee","cafe","kahve","infus","infusion","espresso","earl"] },
       { key: "meyvesuyu", label: "Meyve Suyu",     w: ["juice","jus","nectar","meyve suyu","naranja","zumo","pomme","orange","apple"] },
       { key: "suticecek", label: "Süt İçecek",     w: ["milk","lait","shake","yogurt drink"] },
-      { key: "su",       label: "Su",              w: ["water","eau","mineral"] }
+      { key: "su",       label: "Su",              w: ["water", "eau", "mineral", "su", "suyu", "kaynak suyu", "maden suyu"] }
     ],
     sos: [
       { key: "ketcap",   label: "Ketçap & Hardal", w: ["ketchup","ketcap","mustard","moutarde","hardal"] },
