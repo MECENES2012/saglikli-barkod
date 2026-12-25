@@ -517,16 +517,21 @@
       paintIngredients(barcode, ING_CACHE[barcode]);
       return;
     }
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
     fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(barcode) +
-          ".json?fields=ingredients_text,ingredients_text_tr")
+          ".json?fields=ingredients_text,ingredients_text_tr",
+          ctrl ? { signal: ctrl.signal } : {})
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (timer) clearTimeout(timer);
         var pr = d && d.product;
         var txt = pr ? String(pr.ingredients_text_tr || pr.ingredients_text || "").trim() : "";
         ING_CACHE[barcode] = txt;
         paintIngredients(barcode, txt);
       })
       .catch(function () {
+        if (timer) clearTimeout(timer);
         ING_CACHE[barcode] = "";
         paintIngredients(barcode, "");
       });
