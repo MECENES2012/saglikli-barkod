@@ -46,7 +46,7 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
 | **Ürün kataloğu** | Open Food Facts’ten çekilen **2.100’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
-| **İçindekiler** | Ürün detayında **“İçindekiler”** kutusu: OFF verisinde varsa doğrudan gösterilir, yoksa barkodla ayrıca çekilir; içerik yoksa açıkça yazar |
+| **İçindekiler** | Ürün detayında, besin değerlerinin **üstünde** **“İçindekiler”** kutusu: **un, tuz, şeker gibi malzemeler tek tek çip** olarak listelenir. OFF verisinde varsa doğrudan, yoksa barkodla ayrıca çekilir; içerik yoksa açıkça yazar |
 | **Filtreler** | Kategori seçimi tüm filtre satırlarını tek tuşla toplar/gizler; **alt kategori çipleri** (Süt, Peynir, Yoğurt, Ayran & Kefir…), **sıralama** (Skor ↓ / ↑ / A→Z) ve **kaynak** (🇹🇷 Türk markaları varsayılan — 869 barkodlu veya Türkçe ad/markalı ürünler) |
 | **Kamera** | Sayfa açılırken **otomatik başlar**; “Kamerayı Başlat/Durdur” düğmesi elle kontrol için durur. Elle barkod girişi kartı **her zaman gizlidir** ve yalnızca “Barkodu Elle Gir” düğmesine basılınca açılır |
 | **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma / Hesap — simgeli, ekranın altında sabit |

@@ -541,8 +541,24 @@
     var box = document.getElementById("ingBox");
     // arada başka ürün açıldıysa eski yanıtı yazma
     if (!box || box.getAttribute("data-code") !== barcode) return;
-    box.innerHTML = txt ? esc(txt)
+    box.innerHTML = txt ? ingChipsHtml(txt)
       : '<span class="ing-none">Bu ürün için içerik bilgisi bulunamadı.</span>';
+  }
+
+  /* “Un, şeker, tuz…” metnini tek tek malzeme çiplerine çevirir */
+  function ingChipsHtml(txt) {
+    var items = String(txt).split(/[,;\n•·]+/).map(function (s) {
+      return s.replace(/\s+/g, " ").trim();
+    }).filter(function (s) {
+      return s.length > 1 && s.length < 70;
+    });
+    if (!items.length) items = [String(txt).trim()];
+    if (items.length === 1 && items[0].length > 70) {
+      return '<div class="ing-text">' + esc(items[0]) + "</div>";
+    }
+    return '<div class="ing-chips">' + items.slice(0, 40).map(function (s) {
+      return '<span class="ing-chip">' + esc(s) + "</span>";
+    }).join("") + "</div>";
   }
 
   function renderResult(p, source) {
@@ -556,7 +572,7 @@
 
     /* İçindekiler: OFF verisinde varsa direkt, yoksa barkodla ayrıca çekilir */
     var ing = String(p.ingredients || "").trim();
-    var ingHtml = ing ? esc(ing)
+    var ingHtml = ing ? ingChipsHtml(ing)
       : '<span class="ing-none">İçindekiler getiriliyor…</span>';
 
     var rows = [
@@ -668,12 +684,12 @@
             "</div>" +
           "</div>" +
 
-          '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
-          '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
-
           '<h3 class="sub-title">İçindekiler</h3>' +
           '<div class="ing-box" id="ingBox" data-code="' + esc(p.barcode) + '">' +
             ingHtml + "</div>" +
+
+          '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
+          '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
 
           '<div class="buy-row">' +
             '<button class="btn primary" id="btnAddCart">Sepete Ekle</button>' +

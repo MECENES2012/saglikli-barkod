@@ -956,7 +956,7 @@ body {
   white-space: nowrap;
 }
 
-/* Ürün detayındaki “İçindekiler” kutusu */
+/* Ürün detayındaki “İçindekiler” kutusu — içindeki malzemeler (un, tuz, şeker…) */
 .ing-box {
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -965,9 +965,19 @@ body {
   font-size: .85rem;
   line-height: 1.6;
   color: var(--text);
-  white-space: pre-line;
   word-break: break-word;
 }
+.ing-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ing-chip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.ing-text { white-space: pre-line; font-size: .84rem; }
 .ing-none { color: var(--muted); font-style: italic; }
 .score-pill {
   min-width: 46px;
