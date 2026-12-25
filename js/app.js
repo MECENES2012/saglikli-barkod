@@ -510,7 +510,20 @@
   /* ---------------- Sonuç görünümü ---------------- */
 
   /* --- İçindekiler: katalog/yerel ürünlerinde OFF'dan ayrıca çekilir --- */
-  var ING_CACHE = {};
+  /* Yerel içerik veri tabanı (js/ingredients.js): açılışta belleğe alınır,
+     böylece içerik göstermek için ağ isteği gerekmez.
+     "" değeri "OFF'da içerik yok" demektir; o da önbelleğe alınır ki
+     tekrar tekrar ağ isteği atılmasın. */
+  var ING_CACHE = (function () {
+    var src = window.INGREDIENTS || {};
+    var out = {};
+    for (var k in src) {
+      if (Object.prototype.hasOwnProperty.call(src, k)) {
+        out[k] = String(src[k] || "");
+      }
+    }
+    return out;
+  })();
 
   /* attempt: 0=ilk deneme. Ağ/503 hatasında 3 kez tekrar dener;
      hata ASLA önbelleğe alınmaz (aksi halde "içerik yok" diye kalıcı yazılırdı). */

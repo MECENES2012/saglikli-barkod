@@ -46,7 +46,7 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
 | **Ürün kataloğu** | Open Food Facts’ten çekilen **2.100’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
-| **İçindekiler** | Ürün detayında, besin değerlerinin **üstünde** **“İçindekiler”** kutusu: **un, tuz, şeker gibi malzemeler tek tek çip** olarak listelenir. OFF verisinde varsa doğrudan, yoksa barkodla ayrıca çekilir; içerik yoksa açıkça yazar |
+| **İçindekiler** | Ürün detayında, besin değerlerinin **üstünde** **“İçindekiler”** kutusu: **un, tuz, şeker gibi malzemeler tek tek çip** olarak listelenir. Tüm içerikler **yerel `js/ingredients.js`** dosyasından gelir (ağ gerekmez); dosyada olmayan yeni barkodlar için OFF’dan otomatik çekilir, başarısız olursa **“Tekrar dene”** düğmesi çıkar |
 | **Filtreler** | Kategori seçimi tüm filtre satırlarını tek tuşla toplar/gizler; **alt kategori çipleri** (Süt, Peynir, Yoğurt, Ayran & Kefir…), **sıralama** (Skor ↓ / ↑ / A→Z) ve **kaynak** (🇹🇷 Türk markaları varsayılan — 869 barkodlu veya Türkçe ad/markalı ürünler) |
 | **Kamera** | Sayfa açılırken **otomatik başlar**; “Kamerayı Başlat/Durdur” düğmesi elle kontrol için durur. Elle barkod girişi kartı **her zaman gizlidir** ve yalnızca “Barkodu Elle Gir” düğmesine basılınca açılır |
 | **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma / Hesap — simgeli, ekranın altında sabit |
@@ -102,6 +102,7 @@ saglikli-barkod/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir
 │   ├── products.js       # Makaledeki 50 örnek ürün         ← build_db.py üretir
 │   ├── catalog.js        # Geniş katalog (gerçek ürünler)   ← fetch_catalog.py + add_water.py üretir
+│   ├── ingredients.js    # Tüm ürünlerin içindekileri       ← fetch_ingredients.py üretir
 │   ├── summary.js        # Kategori özetleri                 ← build_db.py üretir
 │   ├── scoring.js        # Sağlık skoru algoritması (JS)
 │   └── app.js            # Arayüz, kamera, API entegrasyonu
@@ -109,6 +110,7 @@ saglikli-barkod/
 │   ├── build_db.py       # Veri tabanı üretimi + katsayı ayarı
 │   ├── fetch_catalog.py  # Open Food Facts'ten gerçek ürün çekme
 │   ├── add_water.py      # Su ürünlerini kataloğa ekleme (0 kcal kabulü)
+│   ├── fetch_ingredients.py  # İçindekileri indirip ingredients.js üretir
 │   ├── dump_scores.py    # Skor dökümü (kontrol aracı)
 │   └── make_cert.py      # Yerel HTTPS sertifikası
 ├── server.py             # Yerel test sunucusu
@@ -137,6 +139,7 @@ Veri tabanını yeniden üretmek için:
 python dev/build_db.py        # makaledeki 50 ürün + katsayılar
 python dev/fetch_catalog.py   # Open Food Facts'ten gerçek ürünler (internet gerekir)
 python dev/add_water.py       # su ürünlerini kataloğa ekler (ayrı betik: 0 kcal kabul eder)
+python dev/fetch_ingredients.py  # tüm ürünlerin içindekilerini indirip ingredients.js üretir
 python dev/dump_scores.py     # tüm ürünlerin skorunu listeler
 ```
 
