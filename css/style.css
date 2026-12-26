@@ -1377,3 +1377,270 @@ body.splash-on { overflow: hidden; }
   background: var(--accent);
   box-shadow: none;
 }
+
+/* ============================================================
+   CİLA — Sade & editoryal, ikinci geçiş
+   Sıcak kâğıt zemin, serif başlıklar, numaralı bölümler,
+   ince çizgiler ve ölçülü vurgular.
+   ============================================================ */
+
+:root {
+  --bg: #f3f1ea;
+  --surface: #fdfcf8;
+  --surface-2: #f5f3ec;
+  --text: #16241d;
+  --muted: #64726a;
+  --line: #e1dccf;
+  --accent: #0f8a5f;
+  --accent-dark: #0a6b49;
+  --accent-soft: #e2f2ea;
+  --track: #eae6da;
+  --hover-soft: #edf6f0;
+  --chip-hover: #d8efe1;
+  --ring-bg: #eae6da;
+  --badge-ring: #fdfcf8;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(22, 36, 29, .04);
+  --bar-shadow: none;
+  --font-display: Georgia, "Times New Roman", "Noto Serif", serif;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #111a2a;
+  --surface-2: #172133;
+  --text: #e9eef8;
+  --muted: #8fa0b8;
+  --line: #223049;
+  --accent: #4f8df7;
+  --accent-dark: #7aa7ff;
+  --accent-soft: #14264a;
+  --track: #223049;
+  --hover-soft: #14264a;
+  --chip-hover: #1b3a72;
+  --ring-bg: #223049;
+  --badge-ring: #111a2a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .30);
+  --bar-shadow: none;
+}
+
+/* --- marka / başlıklar --- */
+.app-header { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.scan-status { color: #fff; }
+.brand h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.72rem;
+  letter-spacing: -.01em;
+}
+.brand p { letter-spacing: .04em; }
+.logo { border-radius: 12px; }
+.theme-toggle { border-radius: 10px; box-shadow: none; }
+.grant-badge { letter-spacing: .04em; }
+.splash h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; }
+.splash-logo { border-radius: 20px; }
+
+/* --- kartlar --- */
+.card {
+  box-shadow: none;
+  border-radius: var(--radius);
+}
+.result-card { border-radius: var(--radius); }
+.src-badge {
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .62rem;
+  font-weight: 800;
+  padding: 11px 18px;
+}
+.result-body { padding: 18px 18px 22px; }
+.product-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.52rem;
+  letter-spacing: -.01em;
+  line-height: 1.18;
+}
+.product-meta { font-size: .78rem; letter-spacing: .01em; margin-bottom: 12px; }
+.cat-chip {
+  background: transparent;
+  color: var(--accent-dark);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: .63rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  margin-bottom: 16px;
+}
+[data-theme="dark"] .cat-chip {
+  background: transparent;
+  color: var(--accent-dark);
+  border-color: var(--line);
+}
+
+/* --- puan halkası --- */
+.score-row { gap: 18px; margin-bottom: 4px; }
+.ring .ring-number { font-family: var(--font-display); font-size: 2.35rem; font-weight: 700; }
+.ring .ring-of { font-size: .58rem; text-transform: uppercase; letter-spacing: .1em; }
+.band-label {
+  border-radius: 4px;
+  font-size: .66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  padding: 5px 10px;
+  margin-bottom: 9px;
+}
+.score-note { font-size: .86rem; line-height: 1.6; }
+
+/* --- numaralı bölüm başlıkları --- */
+.result-body { counter-reset: bolum; }
+.sub-title {
+  counter-increment: bolum;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+  margin: 26px 0 12px;
+}
+.sub-title::before {
+  content: counter(bolum, decimal-leading-zero);
+  font-family: var(--font-display);
+  font-size: .8rem;
+  letter-spacing: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* --- besin tablosu --- */
+.nutri { font-size: .86rem; }
+.nutri td { padding: 10px 2px; }
+.nutri .n-name { letter-spacing: .01em; }
+.nutri .n-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.nutri .n-bar { width: 38%; }
+.dv-track { height: 5px; border-radius: 2px; }
+.dv-fill { border-radius: 2px; }
+.dv-cap { font-size: .64rem; letter-spacing: .02em; }
+.c-track { height: 6px; border-radius: 2px; }
+.c-fill { border-radius: 2px; }
+.legend { letter-spacing: .02em; }
+
+/* --- alternatifler --- */
+.alt-item { border-radius: 10px; }
+.alt-score .val { font-variant-numeric: tabular-nums; }
+
+/* --- içindekiler --- */
+.ing-box { border-radius: 10px; padding: 13px 14px; }
+.ing-chip {
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.ing-chip::before { width: 5px; height: 5px; }
+.ing-retry { border-radius: 6px; }
+
+/* --- satın al / düğmeler --- */
+.btn { border-radius: 8px; }
+.buy-row { margin-top: 20px; }
+.buy-row .btn {
+  width: 100%;
+  padding: 14px 12px;
+  font-size: .84rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+.btn.buy { border-radius: 10px; }
+[data-theme="dark"] .btn.buy { background: var(--accent); border-color: var(--accent); }
+
+/* --- ürün listesi --- */
+.tools input {
+  border-radius: 10px;
+  background: var(--surface);
+  letter-spacing: .01em;
+}
+.tools input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.chip { border-radius: 6px; }
+.cat-toggle { border-radius: 6px; box-shadow: none; }
+.filters .chip { background: var(--surface); }
+.list { gap: 6px; }
+.list-item {
+  border-radius: 10px;
+  padding: 8px 10px 8px 14px;
+  box-shadow: none;
+}
+.list-item:hover { box-shadow: none; background: var(--hover-soft); border-color: var(--accent); }
+.li-name { font-weight: 650; letter-spacing: -.005em; }
+.li-sub { font-size: .72rem; letter-spacing: .01em; }
+.score-pill {
+  border-radius: 6px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+.qty-stepper { border-radius: 10px; }
+.qty-stepper .qs-dec, .qty-stepper .qs-inc { border-radius: 6px; }
+.score-pill, .qty-stepper { flex-shrink: 0; }
+
+/* --- sepet --- */
+.tot { border-radius: 10px; }
+.tot .t-label { text-transform: uppercase; font-size: .62rem; font-weight: 700; letter-spacing: .1em; }
+.tot .t-val { font-variant-numeric: tabular-nums; }
+.ci-name { letter-spacing: -.005em; }
+.qty { border-radius: 8px; }
+.qty button { border-radius: 6px; }
+.ci-score { font-variant-numeric: tabular-nums; }
+
+/* --- alt menü --- */
+.tabbar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  padding-top: 8px;
+}
+.tab {
+  border-radius: 0;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.tab.active {
+  background: transparent;
+  color: var(--accent-dark);
+}
+.tab.active::before {
+  content: "";
+  position: absolute;
+  top: -8px; left: 26%; right: 26%;
+  height: 2px;
+  background: var(--accent);
+}
+.tabbar .tab-scan {
+  transform: translateY(-14px);
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--surface);
+  padding: 9px 2px 7px;
+}
+.tabbar .tab-scan:hover { transform: translateY(-16px); }
+.tab-txt { letter-spacing: .08em; }
+.tabbar .tab-scan .tab-txt { letter-spacing: .06em; }
+
+/* --- bulgular / algoritma tabloları --- */
+.data-table th { letter-spacing: .08em; text-transform: uppercase; font-size: .64rem; }
+.data-table .num, .bar-val { font-variant-numeric: tabular-nums; }
+.bar-track { height: 6px; border-radius: 2px; }
+.bar-fill { border-radius: 2px; }
+.findings li { line-height: 1.65; }
