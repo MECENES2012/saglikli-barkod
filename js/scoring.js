@@ -50,6 +50,59 @@
     return isFinite(x) ? x : 0;
   }
 
+  /* ---------------------------------------------------------------
+     İçindekilerdeki zararlı katkılara göre EKSTRA ceza (0..20).
+     Makaledeki 6 bileşenli formül aynen korunur; bu kural yalnızca
+     etiket bilgisine dayalı tamamlayıcı bir düzeltmedir.
+     Bulgular sekmesindeki Tablo 2 / özet tabloları statik veridir,
+     buradaki değişiklikten etkilenmez.
+     ------------------------------------------------------------- */
+  var BAD_RULES = [
+    { key: "trans", label: "Trans / hidrojenize yağ", pen: 12,
+      re: /trans\s*(ya[ğg]|fat|acid|asit)|hidrojenize|hydrogenated/i },
+    { key: "koruyucu", label: "Koruyucu madde", pen: 5,
+      re: /benzoat|benzoate|sorbat|sorbate|nitrit|nitrat|nitrite|nitrate|koruyucu/i },
+    { key: "yapay", label: "Yapay renk / aroma", pen: 4,
+      re: /yapay\s*(renk|aroma)|artificial\s*(colou?r|flavou?r)|tartrazin|tartrazine|azorubin|azorubine|allura red|ponceau|fast green|brilliant blue/i },
+    { key: "asit", label: "Asit / asitlik düzenleyici", pen: 4,
+      re: /asitlik\s*düzenleyici|fosforik\s*asit|phosphoric\s*acid|aspartam|aspartame|acesulfam|sükraloz|sucralose/i }
+  ];
+
+  /* Bunlar zararsızdır: "sitrik asit", "laktik asit" vb. cezaya girmez */
+  var BENIGN_ACIDS =
+    /(sitrik|laktik|tartarik|askorbik|asetik|malik|fumarik|glutamik|stearik|oleik|linoleik|laurik|kaprilik|kaprik|miristik|palmitik|benzoik|sorbik|folik|pantotenik|nikotinik|rainik)\s*asit/gi;
+
+  /** Ürünün içindekiler metnini çözer (yerel dosya ya da OFF verisi). */
+  function ingText(product) {
+    if (!product) return "";
+    if (product.ingredients) return String(product.ingredients);
+    var m = window.INGREDIENTS;
+    var code = product.barcode || product.code || "";
+    return (m && m[code]) ? String(m[code]) : "";
+  }
+
+  var PEN_CACHE = {};
+
+  /** İçindekiler cezası: {total: 0..20, items: [{label, pen}]} */
+  function ingPenalty(text) {
+    text = String(text || "");
+    if (!text) return { total: 0, items: [] };
+    if (PEN_CACHE[text] !== undefined) return PEN_CACHE[text];
+
+    var low = text.toLowerCase();
+    var items = [];
+    for (var i = 0; i < BAD_RULES.length; i++) {
+      var r = BAD_RULES[i];
+      var hay = (r.key === "asit") ? low.replace(BENIGN_ACIDS, "") : low;
+      if (r.re.test(hay)) items.push({ label: r.label, pen: r.pen });
+    }
+    var total = 0;
+    for (var j = 0; j < items.length; j++) total += items[j].pen;
+    var res = { total: Math.min(total, 20), items: items };
+    PEN_CACHE[text] = res;
+    return res;
+  }
+
   /** 0-100 arası sağlık skoru. */
   function score(product) {
     var c = components(product);
@@ -57,7 +110,9 @@
     var neg = w.sugar * c.sugar + w.satFat * c.satFat +
               w.salt * c.salt + w.energy * c.energy;
     var pos = w.fiber * c.fiber + w.protein * c.protein;
-    return round1(clamp(100 - neg + pos, 0, 100));
+    var base = 100 - neg + pos;
+    var pen = ingPenalty(ingText(product)).total;   // zararlı katkı cezası
+    return round1(clamp(base - pen, 0, 100));
   }
 
   /** Skorun ait olduğu bandı {label, key, color} döndürür. */
@@ -132,6 +187,8 @@
     color: color,
     alternatives: alternatives,
     note: note,
+    ingText: ingText,
+    ingPenalty: ingPenalty,
     clamp: clamp,
     round1: round1,
     num: num

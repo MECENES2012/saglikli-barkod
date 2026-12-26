@@ -585,14 +585,85 @@
       : '<span class="ing-none">Bu ürün için içerik bilgisi bulunamadı.</span>';
   }
 
+  /* ---------------------------------------------------------------
+     İngilizce malzeme terimlerini Türkçeye çevirir (TDK).
+     Sözlük js/tr_terms.js içindeki window.FOOD_TR'dir.
+     Hem yerel ingredients.js metinlerinde hem de OFF'tan gelen
+     metinlerde çalışır; Türkçe metinlerde sözlük eşleşmez, olduğu
+     gibi kalır.
+     ------------------------------------------------------------- */
+  var PHRASE_KEYS = null, WORD_KEYS = null;
+
+  function matchCase(target, src) {
+    if (src === src.toUpperCase() && /[A-ZÇĞİÖŞÜ]/.test(src)) {
+      return target.toLocaleUpperCase("tr");
+    }
+    if (/^[A-ZÇĞİÖŞÜ]/.test(src)) {
+      return target.charAt(0).toLocaleUpperCase("tr") + target.slice(1);
+    }
+    return target;
+  }
+
+  function wordRe(w) {
+    return new RegExp("(^|[^A-Za-zÇĞİÖŞÜçğıöşü])(" +
+      w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+      ")(?![A-Za-zÇĞİÖŞÜçğıöşü])", "gi");
+  }
+
+  /* Çok kelimeli ifadeler: aralarındaki boşluklar \s+ ile eşleşir */
+  function phraseRe(phrase) {
+    return new RegExp("(^|[^A-Za-zÇĞİÖŞÜçğıöşü])(" +
+      phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") +
+      ")(?![A-Za-zÇĞİÖŞÜçğıöşü])", "gi");
+  }
+
+  function trIngredient(s) {
+    var F = window.FOOD_TR;
+    if (!F || !s) return s;
+    if (!PHRASE_KEYS) {
+      PHRASE_KEYS = Object.keys(F.phrases || {}).sort(function (a, b) {
+        return b.length - a.length;
+      });
+      WORD_KEYS = Object.keys(F.words || {});
+    }
+    var out = String(s);
+
+    /* yüzde biçimi Türkçeleştir: "91.6%" -> "%91,6" */
+    out = out.replace(/(\d+(?:\.\d+)?)\s*%/g, function (m, n) {
+      return "%" + n.replace(".", ",");
+    });
+
+    /* önce çok kelimeli ifadeler ("wheat flour" -> "buğday unu") */
+    for (var i = 0; i < PHRASE_KEYS.length; i++) {
+      var k = PHRASE_KEYS[i];
+      out = out.replace(phraseRe(k), (function (key) {
+        return function () {
+          return arguments[1] + matchCase(F.phrases[key], arguments[2]);
+        };
+      })(k));
+    }
+
+    /* sonra tek kelimeler */
+    for (var j = 0; j < WORD_KEYS.length; j++) {
+      var w = WORD_KEYS[j];
+      out = out.replace(wordRe(w), (function (key) {
+        return function () {
+          return arguments[1] + matchCase(F.words[key], arguments[2]);
+        };
+      })(w));
+    }
+    return out;
+  }
+
   /* “Un, şeker, tuz…” metnini tek tek malzeme çiplerine çevirir */
   function ingChipsHtml(txt) {
-    var items = String(txt).split(/[,;\n•·]+/).map(function (s) {
+    var t = trIngredient(txt);
+    var items = String(t).split(/[,;\n•·]+/).map(function (s) {
       return s.replace(/\s+/g, " ").trim();
     }).filter(function (s) {
       return s.length > 1 && s.length < 70;
     });
-    if (!items.length) items = [String(txt).trim()];
+    if (!items.length) items = [String(t).trim()];
     if (items.length === 1 && items[0].length > 70) {
       return '<div class="ing-text">' + esc(items[0]) + "</div>";
     }
@@ -664,6 +735,21 @@
         '" style="width:' + v.toFixed(1) + '%"></div></div></div>';
     }).join("");
 
+    /* İçindekilerdeki zararlı katkılar (trans yağ, koruyucu, asit…)
+       skordan ayrıca düşülür ve aşağıda açıkça gösterilir. */
+    var pen = S.ingPenalty(S.ingText(p));
+    var penHtml = pen.total > 0
+      ? pen.items.map(function (it) {
+          return '<div class="component penalty">' +
+            '<div class="component-head"><strong>' + esc(it.label) + "</strong>" +
+            '<span class="pts" style="color:#dc2626">−' + it.pen + " puan</span></div>" +
+            '<div class="c-track"><div class="c-fill neg" style="width:' +
+            Math.min(100, it.pen * 8).toFixed(0) + '%"></div></div></div>';
+        }).join("") +
+        '<div class="legend"><span class="l-neg">İçindekilerde bulunduğu için skordan düşüldü (−' +
+        pen.total + ")</span></div>"
+      : "";
+
     var altHtml;
     if (alts.length) {
       altHtml = '<ul class="alts">' + alts.map(function (a, i) {
@@ -724,10 +810,6 @@
             "</div>" +
           "</div>" +
 
-          '<h3 class="sub-title">İçindekiler</h3>' +
-          '<div class="ing-box" id="ingBox" data-code="' + esc(p.barcode) + '">' +
-            ingHtml + "</div>" +
-
           '<h3 class="sub-title">100 g / ml başına besin değerleri</h3>' +
           '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
 
@@ -738,11 +820,16 @@
 
           '<h3 class="sub-title">Bu puan nasıl hesaplandı?</h3>' +
           compRows +
+          penHtml +
           '<div class="legend"><span class="l-neg">Skordan düşen (olumsuz)</span>' +
           '<span class="l-pos">Skora eklenen (olumlu)</span></div>' +
 
           '<h3 class="sub-title">En sağlıklı alternatifler</h3>' +
           altHtml +
+
+          '<h3 class="sub-title">İçindekiler</h3>' +
+          '<div class="ing-box" id="ingBox" data-code="' + esc(p.barcode) + '">' +
+            ingHtml + "</div>" +
         "</div>" +
       "</div>";
 

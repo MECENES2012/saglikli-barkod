@@ -969,6 +969,7 @@ body {
 }
 .ing-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ing-chip {
+  display: inline-flex; align-items: center; gap: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -976,6 +977,14 @@ body {
   font-size: .78rem;
   font-weight: 600;
   color: var(--text);
+}
+/* Her maddenin başında yuvarlak nokta */
+.ing-chip::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .ing-text { white-space: pre-line; font-size: .84rem; }
 .ing-none { color: var(--muted); font-style: italic; }
@@ -1277,3 +1286,84 @@ body.splash-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .splash-logo, .splash-bar span, .splash-inner { animation: none; }
 }
+
+/* ============================================================
+   SADE & EDİTORYAL GÖRÜNÜM
+   Gradyan, glow (parlama) ve blur efektleri kaldırıldı;
+   düz yüzeyler, 1px çizgiler ve güçlü tipografi kullanıldı.
+   ============================================================ */
+
+:root { --radius: 10px; }
+
+/* --- başlık: cam efekti yerine düz zemin --- */
+.app-header {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--surface);
+}
+
+/* --- logo: gradyan yok, düz renk --- */
+.logo { background: var(--accent); box-shadow: none; border-radius: 10px; }
+
+/* --- düğmeler: düz renk, keskin köşe --- */
+.btn { border-radius: 8px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-dark); }
+.btn.buy { background: var(--accent-dark); border-color: var(--accent-dark); }
+[data-theme="dark"] .btn.buy { background: var(--accent-dark); border-color: var(--accent-dark); }
+.btn-google { background: var(--surface); }
+
+/* --- ortadaki “Tara” tuşu: gradyan ve parlama yok --- */
+.tabbar .tab-scan,
+.tabbar .tab-scan:hover,
+.tabbar .tab-scan.active { background: var(--accent); }
+.tabbar .tab-scan {
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+[data-theme="dark"] .tabbar .tab-scan { box-shadow: 0 0 0 3px var(--surface); }
+
+/* --- tarama kutusu: parlak gradyan/glow yerine düz zemin --- */
+.scanner {
+  background: #0c1512;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+[data-theme="dark"] .scanner {
+  background: #0a1120;
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.scan-line {
+  background: var(--accent);
+  box-shadow: none;
+  opacity: .7;
+}
+.scan-status {
+  background: rgba(0, 0, 0, .74);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: var(--line);
+  color: var(--text);
+}
+
+/* --- ilerleme çubukları: gradyan yok --- */
+.c-fill.neg { background: #ef4444; }
+.c-fill.pos { background: var(--accent); }
+.bar-fill { background: var(--accent); }
+[data-theme="dark"] .bar-fill { background: var(--accent); }
+
+/* --- editoryal tipografi --- */
+.sub-title {
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .73rem;
+  font-weight: 800;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+}
+.brand h1 { letter-spacing: -.04em; }
+.product-name { letter-spacing: -.03em; }
+.eyebrow, .scan-eyebrow { letter-spacing: .14em; text-transform: uppercase; }
