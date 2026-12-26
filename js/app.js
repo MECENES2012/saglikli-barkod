@@ -655,6 +655,9 @@
     return out;
   }
 
+  /* Tanılama: çeviri fonksiyonunu konsoldan denemek için */
+  window.__trIngredient = trIngredient;
+
   /* “Un, şeker, tuz…” metnini tek tek malzeme çiplerine çevirir */
   function ingChipsHtml(txt) {
     var t = trIngredient(txt);
