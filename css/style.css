@@ -1644,3 +1644,28 @@ body.splash-on { overflow: hidden; }
 .bar-track { height: 6px; border-radius: 2px; }
 .bar-fill { border-radius: 2px; }
 .findings li { line-height: 1.65; }
+
+/* --- Bulgular içindeki “Algoritma” ayırıcısı --- */
+.sec-break {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 2px 14px;
+  color: var(--accent-dark);
+  font-family: var(--font-display);
+  font-size: .92rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.sec-break::before,
+.sec-break::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.sec-break span {
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  font-family: inherit;
+}

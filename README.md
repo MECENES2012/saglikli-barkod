@@ -46,14 +46,14 @@ Tarayıcıda `http://localhost:8000` adresini açın.
 | **Alternatif öneri** | Aynı kategoride, taranan üründen daha yüksek skorlu ilk 3 ürün (yüksekten düşüğe) |
 | **DSÖ referansları** | Besin değerleri günlük referansın yüzdesi olarak gösterilir |
 | **Ürün kataloğu** | Open Food Facts’ten çekilen **2.100’den fazla gerçek ürün** + makaledeki 50 örnek ürün; arama, kategori ve kaynak filtresiyle |
-| **İçindekiler** | Ürün detayında, besin değerlerinin **üstünde** **“İçindekiler”** kutusu: **un, tuz, şeker gibi malzemeler tek tek çip** olarak listelenir. Tüm içerikler **yerel `js/ingredients.js`** dosyasından gelir (ağ gerekmez); dosyada olmayan yeni barkodlar için OFF’dan otomatik çekilir, başarısız olursa **“Tekrar dene”** düğmesi çıkar |
+| **İçindekiler** | Ürün detayının **en altında** **“İçindekiler”** kutusu: her madde başında yuvarlak nokta olan çipler; İngilizce içerikler `js/tr_terms.js` sözlüğüyle **Türkçeye (TDK)** çevrilir. Tüm içerikler **yerel `js/ingredients.js`** dosyasından gelir (1155 ürün, ağ gerekmez); dosyada olmayan yeni barkodlar için OFF’dan otomatik çekilir, başarısız olursa **“Tekrar dene”** düğmesi çıkar. Zararlı içerikler (trans yağ, koruyucu, yapay renk/aroma vb.) skordan ek puan düşer |
 | **Filtreler** | Kategori seçimi tüm filtre satırlarını tek tuşla toplar/gizler; **alt kategori çipleri** (Süt, Peynir, Yoğurt, Ayran & Kefir…), **sıralama** (Skor ↓ / ↑ / A→Z) ve **kaynak** (🇹🇷 Türk markaları varsayılan — 869 barkodlu veya Türkçe ad/markalı ürünler) |
 | **Kamera** | Sayfa açılırken **otomatik başlar**; “Kamerayı Başlat/Durdur” düğmesi elle kontrol için durur. Elle barkod girişi kartı **her zaman gizlidir** ve yalnızca “Barkodu Elle Gir” düğmesine basılınca açılır |
-| **Alt menü** | Tara / Ürünler / Sepet / Bulgular / Algoritma / Hesap — simgeli, ekranın altında sabit |
+| **Alt menü** | Ürünler / Sepet / Tara (tam ortada) / Bulgular / Hesap — simgeli, ekranın altında sabit |
 | **Hesap** | Alt menüdeki **Hesap** sekmesinde e-posta + şifre ile **Google giriş (demo)**; oturum tarayıcıda saklanır, çıkış yapılabilir |
 | **Açık / koyu mod** | Sağ üstteki ay-güneş düğmesiyle geçiş; sistem tercihini izler, seçim tarayıcıda saklanır. Gündüz modu **yeşil**, koyu mod **mavi** temaya dayanır |
 | **Sepet ve satın alma** | Analiz edilen ürüne **“Satın Al”** ile sepete ekleme; sepette adet artırma–azaltma, ürün çıkarma ve **toplam kalori, yağ, doymuş yağ, şeker, tuz, lif, protein + ortalama skor** özeti (tarayıcıda saklanır) |
-| **Bulgular** | Makale Tablo 2 ile uygulamanın kendi hesapladığı kategori ortalamaları yan yana |
+| **Bulgular** | Makale Tablo 2, uygulamanın kendi hesapladığı kategori ortalamaları, öne çıkan bulgular ve **Algoritma** bölümü (formül, katsayılar, skor bantları, DSÖ referansları, sistem mimarisi) tek sekmede |
 
 ---
 
@@ -96,7 +96,7 @@ beraber sınırlandırılmıştır.
 
 ```
 saglikli-barkod/
-├── index.html            # Arayüz (6 sekme: Tara, Ürünler, Sepet, Bulgular, Algoritma, Hesap)
+├── index.html            # Arayüz (5 sekme: Tara, Ürünler, Sepet, Bulgular + Algoritma, Hesap)
 ├── css/style.css         # Stilller
 ├── js/
 │   ├── config.js         # Katsayılar, eşikler, kategoriler  ← build_db.py üretir
