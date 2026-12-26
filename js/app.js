@@ -817,8 +817,7 @@
           '<table class="nutri"><tbody>' + nutriHtml + "</tbody></table>" +
 
           '<div class="buy-row">' +
-            '<button class="btn primary" id="btnAddCart">Sepete Ekle</button>' +
-            '<button class="btn buy" id="btnBuy">🛒 Satın Al</button>' +
+            '<button class="btn buy" id="btnBuy">Satın Al</button>' +
           "</div>" +
 
           '<h3 class="sub-title">Bu puan nasıl hesaplandı?</h3>' +
@@ -864,16 +863,8 @@
       });
     });
 
-    // Satın alma / sepete ekleme
-    var addBtn = $("btnAddCart"), buyBtn = $("btnBuy");
-    if (addBtn) {
-      addBtn.addEventListener("click", function () {
-        addToCart(p, false);
-        addBtn.textContent = "✓ Sepette";
-        addBtn.classList.add("buy", "added");
-        showAlert(addedMsg(p), "info");
-      });
-    }
+    // Satın alma (sepete ekler ve sepet sekmesini açar)
+    var buyBtn = $("btnBuy");
     if (buyBtn) {
       buyBtn.addEventListener("click", function () {
         addToCart(p, true);
