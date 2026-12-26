@@ -1367,3 +1367,13 @@ body.splash-on { overflow: hidden; }
 .brand h1 { letter-spacing: -.04em; }
 .product-name { letter-spacing: -.03em; }
 .eyebrow, .scan-eyebrow { letter-spacing: .14em; text-transform: uppercase; }
+
+/* --- koyu modda gradyanları geçersiz kılan eş-öncelikli kurallar --- */
+[data-theme="dark"] .logo,
+[data-theme="dark"] .btn.buy { background: var(--accent); }
+[data-theme="dark"] .scan-line { background: var(--accent); box-shadow: none; }
+[data-theme="dark"] .c-fill.pos { background: var(--accent); }
+[data-theme="dark"] .splash-logo {
+  background: var(--accent);
+  box-shadow: none;
+}
