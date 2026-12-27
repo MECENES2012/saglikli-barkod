@@ -68,10 +68,23 @@
     return "Diğer kategori";
   }
 
-  function showAlert(msg, kind) {
+  function showAlert(msg, kind, actionLabel, actionFn) {
     var box = $("alertBox");
     box.className = "alert" + (kind === "info" ? " info" : "");
     box.innerHTML = msg;
+    if (actionLabel && typeof actionFn === "function") {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn primary";
+      btn.style.cssText = "margin-top:10px;padding:8px 14px;font-size:.84rem;";
+      btn.textContent = actionLabel;
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        hideAlert();
+        actionFn();
+      });
+      box.appendChild(btn);
+    }
   }
   function hideAlert() { $("alertBox").className = "alert hidden"; }
 
@@ -1048,10 +1061,14 @@
         if (ok) startZXing(); else failEngine();
       });
     }).catch(function (err) {
-      setStatus("Kamera açılamadı. Barkodu, “Barkodu Elle Giriniz” düğmesi üzerinden giriniz.");
-      showAlert(cameraErrorText(err) +
-        "<br><br>Alternatif olarak barkodu elle girebilir ya da “Ürünler” bölümünden bir ürün seçebilirsiniz.");
-      renderDiagnostics('<span class="bad">hata: ' + esc((err && err.name) || "bilinmiyor") + "</span>");
+      setStatus("");   // kalıcı hata yazısı gösterilmez, tarama paneli sade kalır
+      $("scanner").classList.add("off");
+      showAlert("<strong>Kamera açılamadı.</strong><br>" +
+        cameraErrorText(err) +
+        "<br><br>Alternatif olarak barkodu “Barkodu Elle Giriniz” üzerinden girebilir " +
+        "ya da “Ürünler” bölümünden bir ürün seçebilirsiniz.", "info",
+        "Kamerayı tekrar deneyiniz", startCamera);
+      renderDiagnostics('<span class="bad">kamera erişimi sağlanamadı</span>');
     });
   }
 
