@@ -1317,18 +1317,6 @@ body.splash-on { overflow: hidden; }
 }
 [data-theme="dark"] .tabbar .tab-scan { box-shadow: 0 0 0 3px var(--surface); }
 
-/* --- tarama kutusu: parlak gradyan/glow yerine düz zemin --- */
-.scanner {
-  background: #0c1512;
-  border: 2px solid var(--accent);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-}
-[data-theme="dark"] .scanner {
-  background: #0a1120;
-  border-color: var(--accent);
-  box-shadow: var(--shadow);
-}
 .scan-line {
   background: var(--accent);
   box-shadow: none;
