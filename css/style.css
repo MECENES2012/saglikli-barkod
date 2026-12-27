@@ -1734,3 +1734,6 @@ body.splash-on { overflow: hidden; }
 }
 
 .btn { letter-spacing: .02em; }
+
+/* Başlatma sırasında durum yazısı yok: metin boşsa şerit görünmez */
+.scan-status:empty { display: none; }

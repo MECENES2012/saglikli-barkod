@@ -1016,7 +1016,7 @@
       return;
     }
 
-    setStatus("Kamera başlatılıyor…");
+    setStatus("");   // başlatılırken durum yazısı gösterilmez
     renderDiagnostics();
 
     navigator.mediaDevices.getUserMedia({
