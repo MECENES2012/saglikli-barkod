@@ -335,61 +335,55 @@ body {
 
 .scanner {
   position: relative;
-  background: radial-gradient(130% 110% at 50% 0%, #12493a 0%, #0b1512 62%);
-  border: 2px solid rgba(52, 211, 153, .55);
-  border-radius: 24px;
+  background: #0c1512;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
   overflow: hidden;
-  /* Tarama bölümü diğer bölümlerden yüksek olsun */
-  height: min(58vh, 470px);
-  min-height: 360px;
-  /* Diğer kartlarla aynı genişlik, ortada — ama yukarı taşar ve öne çıkar */
+  height: min(52vh, 430px);
+  min-height: 340px;
   width: auto;
   margin: 0 0 14px;
   z-index: 2;
-  box-shadow: var(--shadow),
-              0 22px 44px rgba(14, 159, 110, .32),
-              0 0 0 6px rgba(14, 159, 110, .10);
+  box-shadow: var(--shadow);
 }
-/* Tara bölümü sayfanın diğer bölümlerinden yukarı taşar (çıktılı görünüm) */
-#tab-scan { margin-top: -20px; position: relative; z-index: 2; }
-[data-theme="dark"] .scanner {
-  background: radial-gradient(130% 110% at 50% 0%, #0e3f31 0%, #08110f 62%);
-  border-color: rgba(52, 211, 153, .60);
-}
-.scanner video {
-  width: 100%; height: 100%;
-  object-fit: cover;
-  display: block;
-}
+[data-theme="dark"] .scanner { background: #0d1628; }
+.scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Tarama çerçevesi: köşe parantezleri, ince ve hareketli */
 .scan-frame {
-  position: absolute; inset: 12% 8%;
+  position: absolute;
+  inset: 9% 7%;
   pointer-events: none;
 }
 .scan-frame span {
   position: absolute;
-  width: 34px; height: 34px;
-  border: 3px solid var(--accent);
+  width: 28px; height: 28px;
+  border-style: solid;
+  border-color: var(--accent);
+  box-sizing: border-box;
 }
-.scan-frame span:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
-.scan-frame span:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
-.scan-frame span:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
-.scan-frame span:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+.scan-frame span:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
+.scan-frame span:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 6px 0 0; }
+.scan-frame span:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 6px; }
+.scan-frame span:nth-child(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
+
+/* Tarama ışığı: ince, tek yönlü, hafif parlama */
 .scan-line {
   position: absolute;
-  left: 8%; right: 8%;
+  left: 7%; right: 7%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #34d399, transparent);
-  box-shadow: 0 0 12px #34d399;
-  animation: scan 2.2s ease-in-out infinite;
-  opacity: .9;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  opacity: .85;
+  animation: scan 2.6s linear infinite;
 }
-@keyframes scan { 0%, 100% { top: 14%; } 50% { top: 84%; } }
+@keyframes scan { 0% { top: 10%; } 100% { top: 90%; } }
 .scanner.off .scan-line { display: none; }
 .scanner.off::after {
   content: "";
   position: absolute; inset: 0;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='1.4' stroke-linecap='round'><path d='M3 5v14M6.5 5v14M10 5v10M13.5 5v14M17 5v10M20.5 5v14'/></svg>") center / 88px no-repeat;
-  opacity: .3;
+  background: var(--surface-2);
+  opacity: .35;
   pointer-events: none;
 }
 .scan-status {
