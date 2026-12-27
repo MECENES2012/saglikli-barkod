@@ -1669,3 +1669,68 @@ body.splash-on { overflow: hidden; }
   letter-spacing: .18em;
   font-family: inherit;
 }
+
+/* ============================================================
+   RESMİ / KURUMSAL GÖRÜNÜM
+   Üstte lacivert kurum bandı, düz metin başlıklar, serif
+   bölüm başlıkları ve kartlarda vurgu çizgisi.
+   ============================================================ */
+
+.official-bar {
+  margin: 0 -14px;
+  background: #10283f;
+  color: #cfe0f1;
+  border-bottom: 3px solid var(--accent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.official-bar .ob-left { color: #fff; white-space: nowrap; }
+.official-bar .ob-right { text-align: right; }
+
+.app-header { padding-top: 16px; }
+.grant-badge { display: none; }
+
+.scan-eyebrow {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-size: .68rem;
+  letter-spacing: .22em;
+  color: var(--accent-dark);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.card { border-top: 3px solid var(--accent); }
+
+.tag { border-radius: 4px; }
+
+.splash-tag {
+  border-radius: 4px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.splash-logo { animation: none; }
+
+.app-footer { border-top: 3px double var(--line); }
+.app-footer strong {
+  font-family: var(--font-display);
+  letter-spacing: .01em;
+}
+
+.btn { letter-spacing: .02em; }

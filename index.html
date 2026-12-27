@@ -29,8 +29,13 @@
     <h1>Sağlıklı Barkod</h1>
     <p>Barkod tabanlı besin değeri analizi ve karar destek sistemi</p>
     <div class="splash-bar" aria-hidden="true"><span></span></div>
-    <span class="splash-tag">TÜBİTAK 2204-A • Yazılım Alanı</span>
+    <span class="splash-tag">TÜBİTAK 2204-A • Araştırma Projesi</span>
   </div>
+</div>
+
+<div class="official-bar" role="banner">
+  <span class="ob-left">TÜBİTAK 2204-A</span>
+  <span class="ob-right">Lise Öğrencileri Araştırma Projeleri Yarışması • Muş Merkez, 2026</span>
 </div>
 
 <header class="app-header">
@@ -68,7 +73,7 @@
 
   <!-- ==================== TARA ==================== -->
   <section class="panel active" id="tab-scan" role="tabpanel">
-    <div class="scan-head"><span class="scan-eyebrow">CANLI TARAMA</span></div>
+    <div class="scan-head"><span class="scan-eyebrow">Barkod Tarama Paneli</span></div>
     <div class="scanner off" id="scanner">
       <video id="video" playsinline muted autoplay></video>
       <div class="scan-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -79,18 +84,18 @@
     <div class="actions">
       <button class="btn primary" id="btnCamera">Kamerayı Başlat</button>
       <button class="btn ghost hidden" id="btnTorch">Fener</button>
-      <button class="btn ghost" id="btnManual">Barkodu Elle Gir</button>
+      <button class="btn ghost" id="btnManual">Barkodu Elle Giriniz</button>
     </div>
 
     <div class="manual card hidden" id="manualCard">
-      <label for="barcodeInput">Barkodu elle girin</label>
+      <label for="barcodeInput">Barkod Numarası</label>
       <div class="manual-row">
         <input id="barcodeInput" type="text" inputmode="numeric" autocomplete="off"
-               maxlength="13" placeholder="Örn. 8690504100010">
+               maxlength="13" placeholder="13 haneli barkod numarasını giriniz">
         <button class="btn primary hidden" id="btnAnalyze">Analiz Et</button>
       </div>
       <div class="samples" id="samples">
-        <span class="samples-label">Örnek barkodlar:</span>
+        <span class="samples-label">Örnek Barkod Numaraları:</span>
       </div>
       <p class="hint" id="scanHint"></p>
       <div class="diag" id="diag"></div>
@@ -98,7 +103,7 @@
 
     <div class="loading card hidden" id="loading">
       <div class="spinner" aria-hidden="true"></div>
-      <p id="loadingText">Ürün verisi getiriliyor…</p>
+      <p id="loadingText">Ürün bilgileri alınıyor…</p>
     </div>
 
     <div class="alert hidden" id="alertBox" role="alert"></div>
@@ -109,7 +114,7 @@
   <!-- ==================== ÜRÜNLER ==================== -->
   <section class="panel" id="tab-products" role="tabpanel">
     <div class="card tools">
-      <input id="searchInput" type="search" placeholder="Ürün veya marka ara…" autocomplete="off">
+      <input id="searchInput" type="search" placeholder="Ürün, marka veya barkod giriniz…" autocomplete="off">
       <button class="cat-toggle" id="btnCatToggle" type="button"
               aria-expanded="false" aria-controls="filtersBox">
         <span id="catToggleLabel">Kategoriler — Tümü</span>
@@ -141,10 +146,10 @@
     <div class="card" id="cartListCard">
       <h2 class="section-title">Sepetteki ürünler</h2>
       <div class="cart-list" id="cartList"></div>
-      <p class="empty hidden" id="cartEmpty">Sepetiniz henüz boş. Bir ürünü analiz edip
-        “Satın Al” ile ekleyebilir ya da “Ürünler” sekmesinden seçebilirsiniz.</p>
+      <p class="empty hidden" id="cartEmpty">Sepetinizde ürün bulunmamaktadır. Ürün eklemek için bir
+        ürünü analiz edip “Satın Al” düğmesini kullanabilir ya da “Ürünler” bölümünden seçim yapabilirsiniz.</p>
       <div class="cart-actions">
-        <button class="btn ghost hidden" id="btnClearCart">Sepeti temizle</button>
+        <button class="btn ghost hidden" id="btnClearCart">Sepeti Temizleyiniz</button>
       </div>
     </div>
   </section>
@@ -166,7 +171,7 @@
     </div>
 
     <div class="card">
-      <h2 class="section-title">Yerel demo veri tabanı <span class="tag alt">Uygulama</span></h2>
+      <h2 class="section-title">Yerel Veri Tabanı <span class="tag alt">Uygulama</span></h2>
       <p class="section-sub">Uygulamanın kendi algoritmasıyla bu 50 ürüne atadığı skorların
         kategori ortalamaları.</p>
       <div class="table-wrap">
@@ -247,7 +252,7 @@
     <div class="card">
       <h2 class="section-title">Hesap</h2>
       <p class="section-sub">Google ile giriş yapın; sepetiniz ve tercihleriniz bu
-        cihazda saklanır.</p>
+        cihazda saklanmaktadır.</p>
       <div class="acct-body" id="accountBody"></div>
     </div>
   </section>
@@ -274,11 +279,11 @@
       </svg>
       <div>
         <h3>Google ile Giriş</h3>
-        <p>Devam etmek için e-posta ve şifrenizi girin</p>
+        <p>Devam etmek için e-posta adresinizi ve şifrenizi giriniz</p>
       </div>
     </div>
     <div class="glist" id="gList"></div>
-    <p class="gnote">Demo girişidir — gerçek hesap doğrulaması yapılmaz. Seçilen hesap yalnızca bu tarayıcıda saklanır.</p>
+    <p class="gnote">Bu giriş tanıtım amaçlıdır; gerçek hesap doğrulaması yapılmamaktadır. Seçilen hesap yalnızca bu tarayıcıda saklanmaktadır.</p>
     <div class="gfoot">
       <span>Gizlilik</span><span>Şartlar</span>
       <button class="btn ghost" id="gCancel" type="button">İptal</button>

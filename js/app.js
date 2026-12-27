@@ -238,7 +238,7 @@
     hideAlert();
 
     if (barcode.length < 6) {
-      showAlert("Lütfen geçerli bir barkod girin (en az 6 hane).");
+      showAlert("Lütfen geçerli bir barkod numarası giriniz (en az 6 hane).");
       return;
     }
 
@@ -562,7 +562,7 @@
                      900 * (attempt + 1));
           return;
         }
-        paintIngredients(barcode, null);   // önbelleğe ALMA, "Tekrar dene" göster
+        paintIngredients(barcode, null);   // önbelleğe ALMA, "Yeniden Deneyiniz" göster
       });
   }
 
@@ -572,11 +572,11 @@
     if (!box || box.getAttribute("data-code") !== barcode) return;
 
     if (txt === null) {               // istek başarısız: yeniden denenebilir
-      box.innerHTML = '<span class="ing-none">İçindekiler yüklenemedi.</span> ' +
-        '<button type="button" class="ing-retry" id="ingRetry">Tekrar dene</button>';
+      box.innerHTML = '<span class="ing-none">İçindekiler bilgileri alınamadı.</span> ' +
+        '<button type="button" class="ing-retry" id="ingRetry">Yeniden Deneyiniz</button>';
       var btn = document.getElementById("ingRetry");
       if (btn) btn.addEventListener("click", function () {
-        box.innerHTML = '<span class="ing-none">İçindekiler getiriliyor…</span>';
+        box.innerHTML = '<span class="ing-none">İçindekiler bilgileri alınıyor…</span>';
         loadIngredients(barcode);
       });
       return;
@@ -905,19 +905,19 @@
     var n = (err && err.name) || "";
     if (n === "NotAllowedError" || n === "PermissionDeniedError")
       return "<strong>Kamera izni reddedildi.</strong> Adres çubuğundaki kamera/kilit " +
-        "simgesinden “İzin ver” seçin, sonra sayfayı yenileyin. İzin yalnızca güvenli " +
+        "simgesinden “İzin ver” seçeneğini seçiniz, ardından sayfayı yenileyiniz. İzin yalnızca güvenli " +
         "bağlamda (HTTPS veya localhost) verilebilir.";
     if (n === "NotFoundError" || n === "DevicesNotFoundError")
-      return "<strong>Kamera bulunamadı.</strong> Cihazda kullanılabilir bir kamera olduğundan emin olun.";
+      return "<strong>Kamera bulunamadı.</strong> Cihazda kullanılabilir bir kamera olduğundan emin olunuz.";
     if (n === "NotReadableError" || n === "TrackStartError")
       return "<strong>Kamera meşgul.</strong> Kamerayı kullanan diğer uygulamaları (Zoom, Teams, " +
-        "kamera uygulaması) kapatıp tekrar deneyin.";
+        "kamera uygulaması) kapatıp tekrar deneyiniz.";
     if (n === "OverconstrainedError")
       return "Kamera istenen ayarları desteklemiyor.";
     if (n === "SecurityError")
       return "<strong>Güvenli bağlam değil.</strong> Kamera yalnızca HTTPS veya " +
         "<code>http://localhost</code> üzerinden açılır. Telefonla denemek için " +
-        "<code>python server.py --https</code> komutunu kullanın.";
+        "<code>python server.py --https</code> komutunu kullanınız.";
     return "Kamera erişimi sağlanamadı" + (n ? " (" + esc(n) + ")" : "") + ".";
   }
 
@@ -1012,7 +1012,7 @@
         "• Telefonda: bilgisayarda <code>python server.py --https</code> çalıştırıp " +
         "<code>https://&lt;bilgisayar-ip&gt;:8443</code> adresini açın (ilk açılışta " +
         "“Gelişmiş → Yine de devam et” demeniz yeterli).<br>" +
-        "Bu arada barkodu elle girebilirsiniz.");
+        "Bu arada barkodu “Barkodu Elle Giriniz” düğmesi üzerinden girebilir ya da “Ürünler” bölümünden bir ürün seçebilirsiniz.");
       return;
     }
 
@@ -1038,7 +1038,7 @@
           detector = new window.BarcodeDetector({
             formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"]
           });
-          setStatus("Kamera hazır — barkodu çerçeveye tutun");
+          setStatus("Kamera hazırdır. Barkodu tarama çerçevesine tutunuz");
           renderDiagnostics('<span class="ok">yerel motor: BarcodeDetector</span>');
           scanLoop();
           return;
@@ -1048,9 +1048,9 @@
         if (ok) startZXing(); else failEngine();
       });
     }).catch(function (err) {
-      setStatus("Kamera açılamadı — “Barkodu Elle Gir” ile kodu girebilirsiniz");
+      setStatus("Kamera açılamadı. Barkodu, “Barkodu Elle Giriniz” düğmesi üzerinden giriniz.");
       showAlert(cameraErrorText(err) +
-        "<br><br>Bu arada barkodu elle girebilir ya da “Ürünler” sekmesinden örnek bir ürün seçebilirsiniz.");
+        "<br><br>Alternatif olarak barkodu elle girebilir ya da “Ürünler” bölümünden bir ürün seçebilirsiniz.");
       renderDiagnostics('<span class="bad">hata: ' + esc((err && err.name) || "bilinmiyor") + "</span>");
     });
   }
@@ -1075,11 +1075,11 @@
   }
 
   function failEngine() {
-    setStatus("Barkod motoru yüklenemedi — barkodu elle girin");
-    renderDiagnostics('<span class="bad">barkod motoru yok</span>');
+    setStatus("Barkod okuma motoru yüklenemedi. Barkodu elle giriniz.");
+    renderDiagnostics('<span class="bad">barkod okuma motoru bulunamadı</span>');
     showAlert("<strong>Barkod okuma motoru yüklenemedi.</strong> Kamera görüntü veriyor " +
-      "ancak kod çözücü çalışamıyor. Barkodu elle girebilirsiniz; “Ürünler” sekmesinde " +
-      "50 örnek ürün de var.", "info");
+      "ancak kod çözücü çalışamıyor. Barkodu elle girebilirsiniz; “Ürünler” bölümünde " +
+      "50 örnek ürün de bulunmaktadır.", "info");
   }
 
   function startZXing() {
@@ -1088,7 +1088,7 @@
       zxingReader.decodeFromVideoElement(videoElement(), function (result) {
         if (result) handleDetected(result.getText());
       });
-      setStatus("Kamera hazır (ZXing) — barkodu çerçeveye tutun");
+      setStatus("Kamera hazırdır. Barkodu tarama çerçevesine tutunuz");
       renderDiagnostics('<span class="ok">motor: ZXing</span>');
     } catch (e) { failEngine(); }
   }
@@ -1567,8 +1567,8 @@
     });
     $("scanHint").innerHTML =
       "Kamera ile gerçek zamanlı barkod okuma için <strong>Chrome / Edge / Android Chrome</strong> " +
-      "kullanın. Diğer tarayıcılarda barkodu elle girebilirsiniz. " +
-      "Veri önce Open Food Facts API’den alınır, bulunamazsa yerel veri tabanına düşer.";
+      "kullanınız. Diğer tarayıcılarda barkodu elle girebilirsiniz. " +
+      "Veriler öncelikle Open Food Facts API üzerinden alınır; kayıt bulunamadığında yerel veri tabanına başvurulur.";
   }
 
   /* ---------------- Olay bağlamaları ---------------- */
@@ -1592,7 +1592,7 @@
     var card = $("manualCard");
     var willOpen = card.classList.contains("hidden");
     card.classList.toggle("hidden", !willOpen);
-    $("btnManual").textContent = willOpen ? "Gizle" : "Barkodu Elle Gir";
+    $("btnManual").textContent = willOpen ? "Gizleyiniz" : "Barkodu Elle Giriniz";
     if (willOpen) $("barcodeInput").focus();
   });
   $("btnCatToggle").addEventListener("click", function () {
@@ -1690,7 +1690,7 @@
         '<button class="gbtn gbtn-lg" id="btnGoogle" type="button">' + GOOGLE_G +
         "<span>Google ile Giriş</span></button>" +
         '<p class="hint">Giriş yaptığınızda adınız ve e-postanız bu bölümde görünür; ' +
-        "sepetiniz cihazınızda saklanır.</p>";
+        "sepetiniz cihazınızda saklanmaktadır.</p>";
       $("btnGoogle").addEventListener("click", openGoogleModal);
     }
     renderCart();
@@ -1744,7 +1744,7 @@
       function fail(msg) { err.textContent = msg; err.classList.remove("hidden"); }
 
       if (mail.indexOf("@") < 1 || mail.indexOf(".") < 3 || !pass) {
-        return fail("Lütfen e-posta ve şifrenizi girin.");
+        return fail("Lütfen e-posta adresinizi ve şifrenizi giriniz.");
       }
       var extra = loadExtraAccounts(), acc = null;
       for (var i = 0; i < extra.length; i++) {
@@ -1752,7 +1752,7 @@
       }
       if (!acc) return fail("Bu e-posta ile kayıtlı hesap yok. “Hesap ekle” ile oluşturun.");
       if (acc.pass !== pass) {
-        fail("Şifre hatalı. Tekrar deneyin.");
+        fail("Şifre hatalıdır. Lütfen tekrar deneyiniz.");
         $("gLPass").value = "";
         $("gLPass").focus();
         return;
@@ -1780,7 +1780,7 @@
       '<label>Şifre<span class="pass-wrap">' +
       '<input id="gPass" type="password" autocomplete="new-password" placeholder="En az 4 karakter">' +
       '<button class="pass-eye" type="button" id="gEye2">Göster</button></span></label>' +
-      '<p class="gerr hidden" id="gErr">Lütfen ad, geçerli e-posta ve en az 4 karakterlik şifre girin.</p>' +
+      '<p class="gerr hidden" id="gErr">Lütfen adınızı, geçerli bir e-posta adresini ve en az 4 karakterlik bir şifreyi giriniz.</p>' +
       '<div class="gform-actions">' +
       '<button class="btn ghost" type="button" id="gBack">Geri</button>' +
       '<button class="btn primary" type="submit">Kaydet ve Giriş Yap</button>' +
