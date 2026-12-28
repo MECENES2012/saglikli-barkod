@@ -100,13 +100,14 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; justify-content: center; }
 .logo {
   width: 48px; height: 48px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, var(--accent), #14b8a6);
-  color: #fff;
-  display: grid; place-items: center;
-  flex: 0 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--accent);
   box-shadow: var(--shadow);
+  flex: 0 0 auto;
+  animation: spin 4s linear infinite;
 }
+.logo img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; opacity: .85; }
 .brand h1 {
   margin: 0;
   font-size: 1.5rem;
@@ -1189,13 +1190,13 @@ body.splash-on { overflow: hidden; }
 .splash-logo {
   width: 88px; height: 88px;
   margin: 0 auto 18px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, var(--accent), #14b8a6);
-  color: #fff;
-  display: grid; place-items: center;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--accent);
   box-shadow: 0 16px 36px rgba(14, 159, 110, .35);
-  animation: splash-pulse 1.7s ease-in-out infinite;
+  animation: spin 4s linear infinite;
 }
+.splash-logo img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; opacity: .85; }
 [data-theme="dark"] .splash-logo {
   background: linear-gradient(135deg, var(--accent), #38bdf8);
   box-shadow: 0 16px 36px rgba(59, 130, 246, .35);
