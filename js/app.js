@@ -9,19 +9,12 @@
   var PAPER = window.LOCAL_PRODUCTS || [];      // makaledeki 50 örnek ürün
   var S = window.Scorer;
 
-  /* Geniş katalog: Open Food Facts'ten çekilen gerçek ürünler (dev/fetch_catalog.py)
-     Makaledeki 50 ürün AYRI durur; ikisi birleştirilip tek arama havuzu oluşur. */
-  var CATALOG = (window.CATALOG_PRODUCTS || []).map(toModel);
-  var POOL = PAPER.concat(CATALOG.filter(function (c) {
-    return !PAPER.some(function (p) { return p.barcode === c.barcode; });
-  }));
-  var LOCAL = POOL;   // geriye uyumluluk: eski çağrılar havuzu kullanır
-
   /* ---------------------------------------------------------------
      Okul gıdası (okul kantinleri için uygun sağlıklı ürünler).
      Aşağıdaki barkodlar ve anahtar kelimelerle belirlenen ürünler
      ürün listesinde ve detay sayfasında yeşil “Okul Gıdası” rozetiyle
-     işaretlenir.
+     işaretlenir. toModel'den önce tanımlanmalı çünkü toModel bu
+     değişkenleri kullanır.
      --------------------------------------------------------------- */
   var SCHOOL_KEYWORDS = [
     "süt", "ayran", "kefir", "yoğurt", "peynir", "tel peynir", "kaşar",
@@ -44,6 +37,14 @@
     }
     return false;
   }
+
+  /* Geniş katalog: Open Food Facts'ten çekilen gerçek ürünler (dev/fetch_catalog.py)
+     Makaledeki 50 ürün AYRI durur; ikisi birleştirilip tek arama havuzu oluşur. */
+  var CATALOG = (window.CATALOG_PRODUCTS || []).map(toModel);
+  var POOL = PAPER.concat(CATALOG.filter(function (c) {
+    return !PAPER.some(function (p) { return p.barcode === c.barcode; });
+  }));
+  var LOCAL = POOL;   // geriye uyumluluk: eski çağrılar havuzu kullanır
 
   function toModel(p) {
     var prod = {
