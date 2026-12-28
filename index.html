@@ -122,6 +122,10 @@
              stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
              stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
+      <button class="cat-toggle" id="btnCompareToggle" type="button"
+              aria-expanded="false" title="Ürün karşılaştırma modu">
+        <span class="compare-toggle-label">Karşılaştır</span>
+      </button>
       <div class="filters hidden" id="filtersBox">
         <div class="chips" id="categoryChips"></div>
         <div class="chips" id="originChips"></div>
@@ -132,6 +136,7 @@
       <p class="hint" id="listCount"></p>
     </div>
     <div class="list" id="productList"></div>
+    <div class="compare-bar hidden" id="compareBar"></div>
     <p class="empty hidden" id="listEmpty">Arama sonucu bulunamadı.</p>
   </section>
 

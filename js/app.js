@@ -17,6 +17,34 @@
   }));
   var LOCAL = POOL;   // geriye uyumluluk: eski çağrılar havuzu kullanır
 
+  /* ---------------------------------------------------------------
+     Okul gıdası (okul kantinleri için uygun sağlıklı ürünler).
+     Aşağıdaki barkodlar ve anahtar kelimelerle belirlenen ürünler
+     ürün listesinde ve detay sayfasında yeşil “Okul Gıdası” rozetiyle
+     işaretlenir.
+     --------------------------------------------------------------- */
+  var SCHOOL_KEYWORDS = [
+    "süt", "ayran", "kefir", "yoğurt", "peynir", "tel peynir", "kaşar",
+    "elma", "muz", "armut", "portakal", "mandalina", "çilek", "üzüm",
+    "ekmek", "tam buğday", "yulaf", "macun", "bal", "tereyağı",
+    "hindistancevizi", "fındık", "ceviz", "badem", "kayısı incir"
+  ];
+  var SCHOOL_BARCODES = [
+    "8690504100010", "8690504100027", "8690565026335", "8690521100017",
+    "8690574100064", "8695077092021", "8690632100029", "8690632100104"
+  ];
+
+  function isSchoolProduct(p) {
+    if (!p) return false;
+    var code = String(p.barcode || p.code || "");
+    if (SCHOOL_BARCODES.indexOf(code) !== -1) return true;
+    var nm = String((p.name || "") + " " + (p.brand || "")).toLowerCase();
+    for (var i = 0; i < SCHOOL_KEYWORDS.length; i++) {
+      if (nm.indexOf(SCHOOL_KEYWORDS[i]) !== -1) return true;
+    }
+    return false;
+  }
+
   function toModel(p) {
     var prod = {
       barcode: p.code,
@@ -25,6 +53,7 @@
       category: p.category,
       quantity: p.quantity,
       origin: "catalog",
+      isSchool: isSchoolProduct(p),
       per100: {
         energy: p.kcal,
         fat: p.fat,
@@ -39,6 +68,112 @@
     prod.components = S.components(prod);
     return prod;
   }
+
+  /* Makaledeki 50 ürüne de okul gıdası işaretini ekle (products.js değişmez). */
+  PAPER.forEach(function (p) { p.isSchool = isSchoolProduct(p); });
+
+  /* ---------------------------------------------------------------
+     Ürün karşılaştırması: en fazla 4 ürün seçilebilir ve yan yana
+     karşılaştırılabilir.
+     --------------------------------------------------------------- */
+  var COMPARE = [];      // seçilen barkodlar
+  var compareMode = false;
+
+  function toggleCompare(code) {
+    var i = COMPARE.indexOf(code);
+    if (i !== -1) { COMPARE.splice(i, 1); }
+    else if (COMPARE.length < 4) { COMPARE.push(code); }
+    renderList();
+    renderCompareBar();
+  }
+
+  function inCompare(code) { return COMPARE.indexOf(code) !== -1; }
+
+  function renderCompareBar() {
+    var wrap = $("compareBar");
+    if (!wrap) return;
+    if (COMPARE.length === 0) { wrap.className = "compare-bar hidden"; return; }
+    wrap.className = "compare-bar";
+    wrap.innerHTML = '<span class="compare-label">' + COMPARE.length +
+      " ürün seçildi — karşılaştırmak için tıklayın</span>" +
+      COMPARE.map(function (code) {
+        var p = localFind(code);
+        if (!p) return "";
+        return '<button class="compare-chip" data-code="' + esc(code) + '">' +
+          '<span class="compare-remove" title="Çıkar">×</span>' +
+          '<span class="compare-name">' + esc(p.name) + "</span>" +
+          '<span class="compare-score" style="background:' + S.color(p.score) + '">' +
+          fmt(p.score, 0) + "</span></button>";
+      }).join("") +
+      '<button class="btn primary compare-open" style="margin-left:auto;">Karşılaştır</button>';
+    Array.prototype.forEach.call(wrap.querySelectorAll(".compare-remove"), function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleCompare(b.parentElement.dataset.code);
+      });
+    });
+    var openBtn = wrap.querySelector(".compare-open");
+    if (openBtn) openBtn.addEventListener("click", function () {
+      showComparePanel();
+    });
+  }
+
+  function showComparePanel() {
+    if (COMPARE.length < 2) { showAlert("En az 2 ürün seçiniz."); return; }
+    var rows = COMPARE.map(function (code) {
+      var p = localFind(code);
+      if (!p) return "";
+      var c = p.components || {};
+      var ing = (p.ingredients || window.INGREDIENTS && window.INGREDIENTS[p.barcode]) || "";
+      return {
+        name: p.name, brand: p.brand, barcode: p.barcode, score: p.score,
+        energy: p.per100.energy, fat: p.per100.fat, satFat: p.per100.satFat,
+        sugar: p.per100.sugar, salt: p.per100.salt, fiber: p.per100.fiber,
+        protein: p.per100.protein, isSchool: !!p.isSchool,
+        ing: trIngredient(ing)
+      };
+    }).filter(Boolean);
+    var thead = ['Ürün', 'Skor', 'Enerji', 'Yağ', 'D. Yağ', 'Şeker', 'Tuz', 'Lif', 'Protein', 'Okul Gıdası'];
+    var html = '<div class="card compare-panel">' +
+      '<h2 class="section-title">Ürün Karşılaştırması</h2>' +
+      '<table class="data-table compare-table"><thead><tr>' +
+      thead.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" +
+      rows.map(function (r) {
+        return "<tr><td><strong>" + esc(r.name) + "</strong><br>" +
+          '<span style="font-size:.74rem;color:var(--muted)">' + esc(r.brand) +
+          " • " + esc(r.barcode) + "</span></td>" +
+          '<td class="num"><span style="background:' + S.color(r.score) +
+          ';color:#fff;padding:2px 8px;border-radius:6px;font-weight:700">' +
+          fmt(r.score, 0) + "</span></td>" +
+          '<td class="num">' + fmt(r.energy, 0) + "</td>" +
+          '<td class="num">' + fmt(r.fat, 1) + "</td>" +
+          '<td class="num">' + fmt(r.satFat, 1) + "</td>" +
+          '<td class="num">' + fmt(r.sugar, 1) + "</td>" +
+          '<td class="num">' + fmt(r.salt, 1) + "</td>" +
+          '<td class="num">' + fmt(r.fiber, 1) + "</td>" +
+          '<td class="num">' + fmt(r.protein, 1) + "</td>" +
+          '<td class="num">' + (r.isSchool ? "Evet" : "Hayır") + "</td></tr>";
+      }).join("") +
+      "</tbody></table>" +
+      '<p class="section-sub" style="margin-top:10px">Aşağıdaki ürünlerin içindekiler (Türkçe):</p>' +
+      '<div class="compare-ings">' +
+      rows.map(function (r) {
+        var chips = String(r.ing).split(/[,;\n•·]+/).map(function (s) {
+          s = s.replace(/\s+/g, " ").trim();
+          return s.length > 1 && s.length < 40 ? '<span class="ing-chip">' + esc(s) + "</span>" : "";
+        }).join("");
+        return '<div class="compare-ing"><strong>' + esc(r.name) + '</strong><div>' + chips + "</div></div>";
+      }).join("") +
+      '</div><button class="btn ghost" style="margin-top:8px" onclick="closeComparePanel()">Kapat</button>' +
+      "</div>";
+    $("result").innerHTML = html;
+    revealResult();
+  }
+
+  window.closeComparePanel = function () {
+    revealResult();
+  };
   var CIRC = 2 * Math.PI * 52;   // skor halkasının çevresi (r=52)
 
   var $ = function (id) { return document.getElementById(id); };
@@ -804,7 +939,8 @@
                             : "Kaynak: Yerel bulut veri tabanı (makale örneklemi)") +
         "</div>" +
         '<div class="result-body">' +
-          '<h2 class="product-name">' + esc(p.name) + "</h2>" +
+          '<h2 class="product-name">' + esc(p.name) + (p.isSchool ?
+            ' <span class="school-badge" title="Okul gıdası">Okul Gıdası</span>' : "") + "</h2>" +
           '<p class="product-meta">' + esc(p.brand) +
             (p.quantity ? " • " + esc(p.quantity) : "") +
             " • Barkod " + esc(p.barcode) + "</p>" +
@@ -1408,10 +1544,18 @@
     $("productList").innerHTML = items.map(function (x) {
       var tag = x.p.origin === "catalog" ? "" :
         ' <span class="tag">Makale</span>';
+      var school = x.p.isSchool ?
+        ' <span class="school-badge" title="Okul gıdası">Okul Gıdası</span>' : "";
+      var cmp = compareMode ?
+        '<label class="compare-sel" style="margin-left:8px"><input type="checkbox" ' +
+        (inCompare(x.p.barcode) ? "checked" : "") + ' data-code="' + esc(x.p.barcode) +
+        '"><span class="compare-check"></span></label>' : "";
       var q = cartQty(x.p.barcode);
-      return '<div class="list-item" data-code="' + esc(x.p.barcode) + '">' +
+      return '<div class="list-item' + (inCompare(x.p.barcode) ? " compare-selected" : "") +
+        '" data-code="' + esc(x.p.barcode) + '">' +
+        cmp +
         '<button class="li-open" type="button">' +
-        '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + "</span>" +
+        '<span class="li-main"><span class="li-name">' + esc(x.p.name) + tag + school + "</span>" +
         '<span class="li-sub">' + esc(x.p.brand) + " • " + esc(catLabel(x.p.category)) +
         (x.p.quantity ? " • " + esc(x.p.quantity) : "") +
         " • " + esc(x.p.barcode) + "</span></span>" +
@@ -1453,7 +1597,14 @@
         if (!cartQty(b.dataset.code)) return;
         cartChangeQty(b.dataset.code, -1);
       });
+      if (compareMode) {
+        var cb = b.querySelector('input[type="checkbox"]');
+        if (cb) cb.addEventListener("change", function () {
+          toggleCompare(b.dataset.code);
+        });
+      }
     });
+    renderCompareBar();
   }
 
   /* ---------------- Bulgular sekmesi ---------------- */
@@ -1616,6 +1767,20 @@
     var box = filtersBox();
     var open = box.classList.toggle("hidden") === false;
     $("btnCatToggle").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) compareMode = false;
+    $("btnCompareToggle").classList.toggle("active", compareMode);
+    renderCompareBar();
+  });
+  $("btnCompareToggle").addEventListener("click", function () {
+    compareMode = !compareMode;
+    this.classList.toggle("active", compareMode);
+    if (compareMode) {
+      var box = filtersBox();
+      if (!box.classList.contains("hidden")) box.classList.add("hidden");
+      $("btnCatToggle").setAttribute("aria-expanded", "false");
+    }
+    renderCompareBar();
+    renderList();
   });
   if (document.readyState === "complete") scheduleAutoStart();
   else window.addEventListener("load", scheduleAutoStart);
