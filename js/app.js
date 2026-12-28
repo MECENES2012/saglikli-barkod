@@ -941,7 +941,7 @@
         "</div>" +
         '<div class="result-body">' +
           '<h2 class="product-name">' + esc(p.name) + (p.isSchool ?
-            ' <span class="school-badge" title="Okul Gıdası" aria-label="Okul Gıdası"><img src="img/logo.jpg" alt="Okul Gıdası"></span>' : "") + "</h2>" +
+            ' <span class="school-badge" title="Okul Gıdası" aria-label="Okul Gıdası"><img src="img/logo-okul.png" alt="Okul Gıdası"></span>' : "") + "</h2>" +
           '<p class="product-meta">' + esc(p.brand) +
             (p.quantity ? " • " + esc(p.quantity) : "") +
             " • Barkod " + esc(p.barcode) + "</p>" +
@@ -1546,7 +1546,7 @@
       var tag = x.p.origin === "catalog" ? "" :
         ' <span class="tag">Makale</span>';
       var school = x.p.isSchool ?
-        ' <span class="school-badge" title="Okul Gıdası" aria-label="Okul Gıdası"><img src="img/logo.jpg" alt="Okul Gıdası"></span>' : "";
+        ' <span class="school-badge" title="Okul Gıdası" aria-label="Okul Gıdası"><img src="img/logo-okul.png" alt="Okul Gıdası"></span>' : "";
       var cmp = compareMode ?
         '<label class="compare-sel" style="margin-left:8px"><input type="checkbox" ' +
         (inCompare(x.p.barcode) ? "checked" : "") + ' data-code="' + esc(x.p.barcode) +
